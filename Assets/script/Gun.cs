@@ -32,7 +32,6 @@ public class Gun : MonoBehaviour
         CanvasManager.Instance.updateAmmo(ammo);
     }
 
-    // Update is called once per frame
     void Update()
     {
         if(Input.GetMouseButtonDown(0) && Time.time > nextTimeToFire && ammo >0) 
@@ -61,10 +60,22 @@ public class Gun : MonoBehaviour
             RaycastHit hit;
             if(Physics.Raycast(transform.position,direction, out hit, range *1.5f,raycastLayerMask))
             {
-                if(hit.transform  == enemy.transform)
+                if (hit.transform == enemy.transform)
                 {
-                    float dist = Vector3.Distance(enemy.transform.position, transform.position);
-                    if(dist > range * 0.5f)
+                    EnemyAwareness awareness =
+                        enemy.GetComponent<EnemyAwareness>();
+
+                    if (awareness != null)
+                    {
+                        awareness.isAggro = true;
+                    }
+
+                    float dist = Vector3.Distance(
+                        enemy.transform.position,
+                        transform.position
+                    );
+
+                    if (dist > range * 0.5f)
                     {
                         enemy.TakeDamage(smallDamage);
                     }
@@ -72,9 +83,7 @@ public class Gun : MonoBehaviour
                     {
                         enemy.TakeDamage(bigDamage);
                     }
-                    
                 }
-
             }
         }
 
