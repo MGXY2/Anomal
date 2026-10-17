@@ -1,7 +1,7 @@
-using System;
-using Unity.VisualScripting;
 using UnityEngine;
 
+[RequireComponent(typeof(BoxCollider))]
+[RequireComponent(typeof(AudioSource))]
 public class Gun : MonoBehaviour
 {
     public float range = 20f;
@@ -10,31 +10,38 @@ public class Gun : MonoBehaviour
     public float bigDamage = 2f;
     public float smallDamage = 1f;
 
-    public float gunShotRadius=20f;
+    public float gunShotRadius = 20f;
 
     public float nextTimeToFire;
-    public float fireRate= 1f;
+    public float fireRate = 1f;
 
-    public int maxAmmo;
+    public int maxAmmo = 50;
     private int ammo;
 
     public EnemyManager enemyManager;
     public LayerMask raycastLayerMask;
     public LayerMask enemyLayerMask;
 
+    private AudioSource audioSource;
+
     void Start()
     {
+        audioSource = GetComponent<AudioSource>();
         gunTrigger = GetComponent<BoxCollider>();
+        gunTrigger.isTrigger = true;
         gunTrigger.size = new Vector3(1, verticalRange, range);
         gunTrigger.center = new Vector3(0, 0, range * 0.5f);
         ammo = maxAmmo;
 
-        CanvasManager.Instance.updateAmmo(ammo);
+        if (CanvasManager.Instance != null)
+        {
+            CanvasManager.Instance.updateAmmo(ammo);
+        }
     }
 
     void Update()
     {
-        if(Input.GetMouseButtonDown(0) && Time.time > nextTimeToFire && ammo >0) 
+        if (Input.GetMouseButtonDown(0) && Time.time > nextTimeToFire && ammo > 0)
         {
             Fire();
         }
@@ -42,56 +49,62 @@ public class Gun : MonoBehaviour
 
     void Fire()
     {
-
-        Collider[] enemyColliders;
-        enemyColliders = Physics.OverlapSphere(transform.position, gunShotRadius, enemyLayerMask);
-
-        foreach(var enemyCollider in enemyColliders)
+        // 1. Alert nearby enemies
+        Collider[] enemyColliders = Physics.OverlapSphere(transform.position, gunShotRadius, enemyLayerMask);
+        foreach (var enemyCollider in enemyColliders)
         {
-            enemyCollider.GetComponent<EnemyAwareness>().isAggro = true; 
+            EnemyAwareness awareness = enemyCollider.GetComponentInParent<EnemyAwareness>();
+            if (awareness != null)
+            {
+                awareness.isAggro = true;
+            }
         }
 
-    GetComponent<AudioSource>().Stop();
-        GetComponent<AudioSource>().Play();
-
-        foreach(var enemy in enemyManager.enemiesInTrigger)
+        // 2. Play gun sound safely
+        if (audioSource != null)
         {
-            var direction = enemy.transform.position - transform.position;
-            RaycastHit hit;
-            if(Physics.Raycast(transform.position,direction, out hit, range *1.5f,raycastLayerMask))
+            audioSource.Stop();
+            audioSource.Play();
+        }
+
+        // 3. Process targets in trigger cone
+        EnemyManager manager = EnemyManager.Instance;
+        if (manager != null)
+        {
+            enemyManager.CleanDeadEnemies();
+
+            // Iterate backwards to avoid mutation issues
+            for (int i = enemyManager.enemiesInTrigger.Count - 1; i >= 0; i--)
             {
-                if (hit.transform == enemy.transform)
+                Enemy enemy = enemyManager.enemiesInTrigger[i];
+                if (enemy == null) continue;
+
+                Vector3 direction = enemy.transform.position - transform.position;
+                if (Physics.Raycast(transform.position, direction.normalized, out RaycastHit hit, range * 1.5f, raycastLayerMask))
                 {
-                    EnemyAwareness awareness =
-                        enemy.GetComponent<EnemyAwareness>();
-
-                    if (awareness != null)
+                    if (hit.transform == enemy.transform || hit.transform.IsChildOf(enemy.transform))
                     {
-                        awareness.isAggro = true;
-                    }
+                        EnemyAwareness awareness = enemy.GetComponent<EnemyAwareness>();
+                        if (awareness != null)
+                        {
+                            awareness.isAggro = true;
+                        }
 
-                    float dist = Vector3.Distance(
-                        enemy.transform.position,
-                        transform.position
-                    );
-
-                    if (dist > range * 0.5f)
-                    {
-                        enemy.TakeDamage(smallDamage);
-                    }
-                    else
-                    {
-                        enemy.TakeDamage(bigDamage);
+                        float dist = Vector3.Distance(enemy.transform.position, transform.position);
+                        float damageToDeal = (dist > range * 0.5f) ? smallDamage : bigDamage;
+                        enemy.TakeDamage(damageToDeal);
                     }
                 }
             }
         }
 
         nextTimeToFire = Time.time + fireRate;
-
         ammo--;
 
-        CanvasManager.Instance.updateAmmo(ammo);
+        if (CanvasManager.Instance != null)
+        {
+            CanvasManager.Instance.updateAmmo(ammo);
+        }
     }
 
     public void GiveAmmo(int amount, GameObject pickup)
@@ -99,20 +112,21 @@ public class Gun : MonoBehaviour
         if (ammo < maxAmmo)
         {
             ammo += amount;
-            Destroy(pickup);
-        }
+            if (ammo > maxAmmo) ammo = maxAmmo;
 
-        if (ammo > maxAmmo)
-        {
-            ammo = maxAmmo;
+            if (pickup != null) Destroy(pickup);
+
+            if (CanvasManager.Instance != null)
+            {
+                CanvasManager.Instance.updateAmmo(ammo);
+            }
         }
-        CanvasManager.Instance.updateAmmo(ammo);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        Enemy enemy = other.transform.GetComponent<Enemy>();
-        if (enemy)
+        Enemy enemy = other.GetComponentInParent<Enemy>();
+        if (enemy != null && enemyManager != null)
         {
             enemyManager.AddEnemy(enemy);
         }
@@ -120,11 +134,10 @@ public class Gun : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
-    Enemy enemy = other.transform.GetComponent<Enemy>();
-     if (enemy)
-     {
+        Enemy enemy = other.GetComponentInParent<Enemy>();
+        if (enemy != null && enemyManager != null)
+        {
             enemyManager.RemoveEnemy(enemy);
-     }
-        
+        }
     }
 }

@@ -6,12 +6,24 @@ public class SpriteRotator : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        target = FindObjectOfType<playermove>().transform;
+        if (playermove.PlayerTransform != null)
+        {
+            target = playermove.PlayerTransform;
+        }
     }
 
     // Update is called once per frame
     void Update()
     {
+        if (target == null)
+        {
+            if (playermove.PlayerTransform != null)
+            {
+                target = playermove.PlayerTransform;
+            }
+            return;
+        }
+
         transform.LookAt(target);
     }
 }

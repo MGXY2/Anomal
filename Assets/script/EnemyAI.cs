@@ -1,24 +1,27 @@
 using UnityEngine;
 using UnityEngine.AI;
 
+[RequireComponent(typeof(EnemyAwareness))]
+[RequireComponent(typeof(NavMeshAgent))]
 public class EnemyAI : MonoBehaviour
 {
     private EnemyAwareness enemyAwareness;
-    private Transform playerTransform;
     private NavMeshAgent enemyNavMeshAgent;
 
     private void Start()
     {
         enemyAwareness = GetComponent<EnemyAwareness>();
-        playerTransform = FindObjectOfType<playermove>().transform;
         enemyNavMeshAgent = GetComponent<NavMeshAgent>();
     }
 
     private void Update()
     {
-        if (enemyAwareness.isAggro) 
+        Transform player = playermove.PlayerTransform;
+        if (player == null) return;
+
+        if (enemyAwareness.isAggro)
         {
-            enemyNavMeshAgent.SetDestination(playerTransform.position);
+            enemyNavMeshAgent.SetDestination(player.position);
         }
         else
         {

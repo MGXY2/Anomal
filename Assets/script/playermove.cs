@@ -1,59 +1,101 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
-using System;
 
+[RequireComponent(typeof(CharacterController))]
 public class playermove : MonoBehaviour
 {
+    public static playermove Instance { get; private set; }
+    public static Transform PlayerTransform { get; private set; }
 
     public float playerSpeed = 10f;
     public float momentumDamping = 5f;
-    private CharacterController myCC;
     public Animator camAnim;
+
+    private CharacterController myCC;
+    private Vector3 inputVector;
+    private float verticalVelocity;
+    private float gravity = -20f;
     private bool isWalking;
 
-    private Vector3 inputVector;
-    private Vector3 movementVector;
-    private float myGravity = -10f;
-
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Awake()
     {
+        // Enforce Singleton and persist across scenes
+        if (Instance == null)
+        {
+            Instance = this;
+            PlayerTransform = transform;
+            DontDestroyOnLoad(gameObject);
+        }
+        else if (Instance != this)
+        {
+            // If another scene already has a player prefab placed for testing, destroy the duplicate
+            Destroy(gameObject);
+            return;
+        }
+
         myCC = GetComponent<CharacterController>();
     }
 
-    // Update is called once per frame
     void Update()
     {
         GetInput();
         MovePlayer();
 
-        camAnim.SetBool("isWalking", isWalking);
+        if (camAnim != null)
+        {
+            camAnim.SetBool("isWalking", isWalking);
+        }
     }
 
     void GetInput()
     {
-        if(Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.D)) 
-        {
-            inputVector = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
-            inputVector.Normalize();
-            inputVector = transform.TransformDirection(inputVector);
+        float h = Input.GetAxisRaw("Horizontal");
+        float v = Input.GetAxisRaw("Vertical");
 
+        if (h != 0 || v != 0)
+        {
+            Vector3 targetDirection = new Vector3(h, 0f, v).normalized;
+            inputVector = transform.TransformDirection(targetDirection);
             isWalking = true;
         }
         else
         {
             inputVector = Vector3.Lerp(inputVector, Vector3.zero, momentumDamping * Time.deltaTime);
-
-            isWalking= false;
+            isWalking = false;
         }
-
-    movementVector = (inputVector * playerSpeed) + (Vector3.up * myGravity);
     }
-    
+
     void MovePlayer()
     {
-        myCC.Move(movementVector *  Time.deltaTime);
+        if (myCC.isGrounded && verticalVelocity < 0)
+        {
+            verticalVelocity = -2f;
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        Vector3 move = (inputVector * playerSpeed);
+        move.y = verticalVelocity;
+
+        myCC.Move(move * Time.deltaTime);
+    }
+
+    // Teleports the persistent player to the target spawn point
+    public void TeleportTo(Transform targetSpawn)
+    {
+        if (targetSpawn == null) return;
+
+        // 1. Temporarily disable CharacterController so Unity physics allows repositioning
+        if (myCC != null) myCC.enabled = false;
+
+        // 2. Reposition & rotate
+        transform.position = targetSpawn.position;
+        transform.rotation = targetSpawn.rotation;
+        verticalVelocity = 0f; // Reset downward falling speed
+
+        // 3. Re-enable CharacterController and sync physics
+        if (myCC != null) myCC.enabled = true;
+        Physics.SyncTransforms();
     }
 }

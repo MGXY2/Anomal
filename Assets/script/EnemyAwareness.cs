@@ -2,27 +2,32 @@ using UnityEngine;
 
 public class EnemyAwareness : MonoBehaviour
 {
-    public float awarenessRadius= 8f;
+    public float awarenessRadius = 8f;
     public Material aggroMat;
     public bool isAggro;
-    private Transform playerTransform;
+
+    private MeshRenderer meshRenderer;
 
     private void Start()
     {
-        playerTransform = FindObjectOfType<playermove>().transform;
+        meshRenderer = GetComponent<MeshRenderer>();
     }
 
     private void Update()
     {
-        var dist = Vector3.Distance(transform.position , playerTransform.position);
+        Transform player = playermove.PlayerTransform;
+        if (player == null) return;
 
-        if(dist < awarenessRadius) 
+        float dist = Vector3.Distance(transform.position, player.position);
+
+        if (dist < awarenessRadius)
         {
             isAggro = true;
         }
-        if (isAggro) 
+
+        if (isAggro && aggroMat != null && meshRenderer != null)
         {
-            GetComponent<MeshRenderer>().material = aggroMat;
+            meshRenderer.material = aggroMat;
         }
     }
 }

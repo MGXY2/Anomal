@@ -1,73 +1,98 @@
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
+
 public class CanvasManager : MonoBehaviour
 {
-    public TextMeshProUGUI health;
-    public TextMeshProUGUI armor;
-    public TextMeshProUGUI ammo;
-
-    public Image healthIndicator;
-
-    public Sprite health1;
-    public Sprite health2;
-    public Sprite health3;
-    public Sprite health4;
-
-    public GameObject redKey;
-    public GameObject blueKey;
-    public GameObject greenKey;
-
     private static CanvasManager _instance;
-    public static CanvasManager Instance
-    {
-        get { return _instance; }
-    }
+    public static CanvasManager Instance => _instance;
+
+    [Header("1. Anomaly Progression UI")]
+    [Tooltip("Text displaying how many stages/anomalies have been passed.")]
+    [SerializeField] private TextMeshProUGUI stageCountText;
+
+    [Header("2. Ammunition UI")]
+    [Tooltip("Text displaying current ammo.")]
+    [SerializeField] private TextMeshProUGUI ammoText;
+
+    [Header("3. Interaction Prompt UI")]
+    [Tooltip("The UI GameObject/Panel that appears when near a door.")]
+    [SerializeField] private GameObject interactPromptPanel;
+
+    [Tooltip("The text inside the panel (e.g., 'Press E to proceed').")]
+    [SerializeField] private TextMeshProUGUI interactPromptText;
+
     private void Awake()
     {
-        if(_instance != null && _instance != this) 
+        if (_instance != null && _instance != this)
         {
-            Destroy(this.gameObject);
+            Destroy(gameObject);
+            return;
+        }
 
+        _instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    private void Start()
+    {
+        // Hide prompt by default
+        SetInteractPrompt(false);
+
+        // Sync streak from StageRandomizer on start
+        if (StageRandomizer.Instance != null)
+        {
+            UpdateStageCount(StageRandomizer.Instance.CurrentStreak);
         }
         else
         {
-            _instance = this;
+            UpdateStageCount(0);
         }
     }
 
+    // ==========================================
+    // 1. STAGES PASSED
+    // ==========================================
+    public void UpdateStageCount(int count)
+    {
+        if (stageCountText != null)
+        {
+            stageCountText.text = "Loop: " + count;
+        }
+    }
 
-public void updateHealth(int healthValue)
+    // ==========================================
+    // 2. AMMUNITION
+    // ==========================================
+    public void updateAmmo(int ammoValue)
     {
-        health.text = healthValue.ToString() + "%";
-    }
-    public void updateArmor(int ArmorValue)
-    {
-        armor.text = ArmorValue.ToString() + "%";
-    }
-    public void updateAmmo(int AmmoValue)
-    {
-        ammo.text = AmmoValue.ToString();
-    }
-    public void UpdateKeys(string keyColor)
-    {
-        if(keyColor == "red")
+        if (ammoText != null)
         {
-            redKey.SetActive(true);
-        }
-        if (keyColor == "blue")
-        {
-            blueKey.SetActive(true);
-        }
-        if (keyColor == "green")
-        {
-            greenKey.SetActive(true);
+            ammoText.text = "Ammo: " + ammoValue;
         }
     }
-    public void ClearKeys()
+
+    // ==========================================
+    // 3. INTERACTION PROMPT
+    // ==========================================
+    public void SetInteractPrompt(bool show, string message = "Press E to proceed")
     {
-        redKey.SetActive(false);
-        blueKey.SetActive(false);
-        greenKey.SetActive(false);
+        if (interactPromptPanel != null)
+        {
+            interactPromptPanel.SetActive(show);
+        }
+
+        if (interactPromptText != null && show)
+        {
+            interactPromptText.text = message;
+        }
     }
+
+    // =========================================================================
+    // BACKWARD COMPATIBILITY STUBS
+    // (These do nothing, but prevent compile errors in PlayerHealth & Inventory)
+    // =========================================================================
+    public void updateHealth(int healthValue) { }
+    public void updateArmor(int armorValue) { }
+    public void UpdateKeys(string keyColor) { }
+    public void ClearKeys() { }
 }

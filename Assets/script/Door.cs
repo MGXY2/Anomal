@@ -10,43 +10,30 @@ public class Door : MonoBehaviour
     public bool reqGreen;
 
     public GameObject areaToSpawn;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    private bool isOpen = false;
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
+        if (isOpen || !other.CompareTag("Player")) return;
+
+        PlayerInventory inv = other.GetComponent<PlayerInventory>();
+        if (inv == null && requiresKey) return;
+
+        bool canOpen = !requiresKey;
+
+        if (requiresKey)
         {
-            if (requiresKey)
-            {
-                if (reqRed && other.GetComponent<PlayerInventory>().hasRed)
-                {
-                    doorAnim.SetTrigger("OpenDoor");
+            if (reqRed && inv.hasRed) canOpen = true;
+            else if (reqBlue && inv.hasBlue) canOpen = true;
+            else if (reqGreen && inv.hasGreen) canOpen = true;
+        }
 
-                    areaToSpawn.SetActive(true);
-                }
-
-                if (reqBlue && other.GetComponent<PlayerInventory>().hasBlue)
-                {
-                    doorAnim.SetTrigger("OpenDoor");
-
-                    areaToSpawn.SetActive(true);
-                }
-
-                if (reqGreen && other.GetComponent<PlayerInventory>().hasGreen)
-                {
-                    doorAnim.SetTrigger("OpenDoor");
-
-                    areaToSpawn.SetActive(true);
-                }
-            }
-            else
-            {
-                doorAnim.SetTrigger("OpenDoor");
-
-                areaToSpawn.SetActive(true);
-            }
-
-
+        if (canOpen)
+        {
+            isOpen = true;
+            if (doorAnim != null) doorAnim.SetTrigger("OpenDoor");
+            if (areaToSpawn != null) areaToSpawn.SetActive(true);
         }
     }
 }

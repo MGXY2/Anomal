@@ -2,30 +2,30 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
-    public EnemyManager enemyManager;
-    private float enemyHealth = 2f;
-
+    [SerializeField] private float enemyHealth = 2f;
     public GameObject gunHitEffect;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public void TakeDamage(float damage)
     {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        if (enemyHealth <= 0)
+        if (gunHitEffect != null)
         {
-            enemyManager.RemoveEnemy(this);
-            Destroy(gameObject);
+            Instantiate(gunHitEffect, transform.position, Quaternion.identity);
+        }
+
+        enemyHealth -= damage;
+
+        if (enemyHealth <= 0f)
+        {
+            Die();
         }
     }
 
-    public void TakeDamage (float damage)
+    private void Die()
     {
-        Instantiate(gunHitEffect, transform.position, Quaternion.identity);
-        enemyHealth -= damage;
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.RemoveEnemy(this);
+        }
+        Destroy(gameObject);
     }
 }
