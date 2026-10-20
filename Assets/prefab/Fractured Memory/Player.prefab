@@ -70,7 +70,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   range: 20
   verticalRange: 1
-  bigDamage: 2
+  bigDamage: 1
   smallDamage: 1
   gunShotRadius: 0
   nextTimeToFire: 0
