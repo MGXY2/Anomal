@@ -4862,7 +4862,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &705507994
 Light:
   m_ObjectHideFlags: 0
@@ -14456,6 +14456,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1484675202702075703, guid: 4f85c35bf9b40634d90a887dd3969a79, type: 3}
+      propertyPath: m_Speed
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 4929361573537338618, guid: 4f85c35bf9b40634d90a887dd3969a79, type: 3}
       propertyPath: m_LocalPosition.x
       value: -39.2
@@ -14517,6 +14521,10 @@ PrefabInstance:
       propertyPath: enemyManager
       value: 
       objectReference: {fileID: 2135338916}
+    - target: {fileID: 2721741373610618073, guid: fe6dce00d60bdbe4980534336eb7ad21, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3162334065051111051, guid: fe6dce00d60bdbe4980534336eb7ad21, type: 3}
       propertyPath: m_LocalPosition.x
       value: 3.63
