@@ -2,28 +2,32 @@ using UnityEngine;
 
 public class SpriteRotator : MonoBehaviour
 {
-    private Transform target;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private Transform camTransform;
+
     void Start()
     {
-        if (playermove.PlayerTransform != null)
+        if (Camera.main != null)
         {
-            target = playermove.PlayerTransform;
+            camTransform = Camera.main.transform;
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    void LateUpdate()
     {
-        if (target == null)
+        if (camTransform == null)
         {
-            if (playermove.PlayerTransform != null)
-            {
-                target = playermove.PlayerTransform;
-            }
-            return;
+            if (Camera.main != null)
+                camTransform = Camera.main.transform;
+
+            if (camTransform == null)
+                return;
         }
 
-        transform.LookAt(target);
+        // Cylindrical billboard facing the camera
+        Vector3 lookPos = camTransform.position;
+        lookPos.y = transform.position.y;
+
+        transform.LookAt(lookPos);
+        transform.Rotate(0f, 180f, 0f);
     }
 }

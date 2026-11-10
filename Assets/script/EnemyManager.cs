@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class EnemyManager : MonoBehaviour
 {
@@ -9,14 +10,33 @@ public class EnemyManager : MonoBehaviour
 
     private void Awake()
     {
+        // 1. Persist across all stages
         if (Instance == null)
         {
             Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
-        else
+        else if (Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
+    }
+
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    // 2. Clear old references whenever a new stage loads
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        enemiesInTrigger.Clear();
     }
 
     public void AddEnemy(Enemy enemy)
@@ -29,7 +49,10 @@ public class EnemyManager : MonoBehaviour
 
     public void RemoveEnemy(Enemy enemy)
     {
-        enemiesInTrigger.Remove(enemy);
+        if (enemy != null)
+        {
+            enemiesInTrigger.Remove(enemy);
+        }
     }
 
     public void CleanDeadEnemies()

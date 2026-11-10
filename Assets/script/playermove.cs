@@ -1,14 +1,44 @@
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
-public class playermove : MonoBehaviour
+public class PlayerMove : MonoBehaviour
 {
-    public static playermove Instance { get; private set; }
+    public static PlayerMove Instance { get; private set; }
     public static Transform PlayerTransform { get; private set; }
+    public static bool isJumpscareActive = false;
 
+    [Header("Movement Settings")]
     public float playerSpeed = 10f;
     public float momentumDamping = 5f;
-    public Animator camAnim;
+
+    [Header("1. Camera Head Bob")]
+    public Transform cameraTransform;
+    public float camBobSpeed = 10f;
+    public float camBobAmountY = 0.04f;
+    public float camBobAmountX = 0.02f;
+    public float camSmoothSpeed = 10f;
+
+    [Header("2. Gun 2D Bob (Position Only - No 3D Tilt)")]
+    public Transform gunTransform;
+    public float gunBobAmountY = 0.035f;
+    public float gunBobAmountX = 0.025f;
+    public float gunPhaseShift = 0.85f;
+    public float gunSmoothSpeed = 8f;
+    public float gunPosSwayAmount = 0.012f;
+
+    [Header("3. Flashlight 3D Tilt & Turning Lag")]
+    public Transform flashlightTransform;
+    public float lightWalkTilt = 3.5f;
+    public float lightTurnLagAmount = 7f;
+    public float maxLightLagAngle = 14f;
+    public float lightLagSpeed = 4.5f;
+
+    [Header("Footstep Audio")]
+    public AudioSource footstepSource;
+    public AudioClip[] footstepClips;
+    public float stepInterval = 0.45f;
+    private float stepTimer;
 
     private CharacterController myCC;
     private Vector3 inputVector;
@@ -16,9 +46,32 @@ public class playermove : MonoBehaviour
     private float gravity = -20f;
     private bool isWalking;
 
+    private float bobTimer = 0f;
+    private Vector3 camDefaultLocalPos;
+    private Vector3 gunDefaultLocalPos;
+    private Quaternion lightDefaultLocalRot;
+
+    private Vector3 targetCamPos;
+    private Vector3 currentCamBobPos;
+    private Vector3 targetGunPos;
+    private Quaternion targetLightRot;
+
+    private float shakeTimer = 0f;
+    private float shakeTotalDuration = 0f;
+    private float currentShakeIntensity = 0f;
+    private Vector3 currentRecoilJolt = Vector3.zero;
+    private Vector3 currentShakeOffset = Vector3.zero;
+    private bool isConstantShake = false;
+
+    [Header("Flashlight Flicker")]
+    [Tooltip("Sound played once when the flashlight begins flickering (e.g., electrical spark, hum, or bulb buzz).")]
+    public AudioClip flashlightFlickerSFX;
+    [Tooltip("AudioSource used to play the flicker sound (leave empty to auto-use footstepSource).")]
+    public AudioSource flashlightAudioSource;
+    private Coroutine flashlightFlickerCoroutine;
+
     private void Awake()
     {
-        // Enforce Singleton and persist across scenes
         if (Instance == null)
         {
             Instance = this;
@@ -27,7 +80,6 @@ public class playermove : MonoBehaviour
         }
         else if (Instance != this)
         {
-            // If another scene already has a player prefab placed for testing, destroy the duplicate
             Destroy(gameObject);
             return;
         }
@@ -35,15 +87,56 @@ public class playermove : MonoBehaviour
         myCC = GetComponent<CharacterController>();
     }
 
+    private void Start()
+    {
+        if (cameraTransform == null && Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+        }
+
+        if (cameraTransform != null)
+        {
+            camDefaultLocalPos = cameraTransform.localPosition;
+            targetCamPos = camDefaultLocalPos;
+            currentCamBobPos = camDefaultLocalPos;
+        }
+
+        if (gunTransform != null)
+        {
+            gunDefaultLocalPos = gunTransform.localPosition;
+            targetGunPos = gunDefaultLocalPos;
+        }
+
+        if (flashlightTransform != null)
+        {
+            lightDefaultLocalRot = flashlightTransform.localRotation;
+            targetLightRot = lightDefaultLocalRot;
+        }
+    }
+
     void Update()
     {
+        // 1. Calculate camera shake
+        HandleCameraShake();
+
+        // 2. FIX: Apply the camera shake even during jumpscare so the hold shakes!
+        if (isJumpscareActive)
+        {
+            ApplyCameraPosition();
+            return;
+        }
+
+        if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver)
+        {
+            ApplyCameraPosition();
+            return;
+        }
+
         GetInput();
         MovePlayer();
-
-        if (camAnim != null)
-        {
-            camAnim.SetBool("isWalking", isWalking);
-        }
+        HandleFootsteps();
+        HandleBobAndLag();
+        ApplyCameraPosition();
     }
 
     void GetInput()
@@ -81,21 +174,251 @@ public class playermove : MonoBehaviour
         myCC.Move(move * Time.deltaTime);
     }
 
-    // Teleports the persistent player to the target spawn point
+    void HandleBobAndLag()
+    {
+        if (cameraTransform == null) return;
+
+        bool isMovingGrounded = isWalking && myCC.isGrounded && myCC.velocity.sqrMagnitude > 0.1f;
+        float mouseX = (Time.timeScale > 0f) ? Input.GetAxis("Mouse X") : 0f;
+        float mouseY = (Time.timeScale > 0f) ? Input.GetAxis("Mouse Y") : 0f;
+
+        if (isMovingGrounded)
+        {
+            bobTimer += Time.deltaTime * camBobSpeed;
+
+            float camOffsetY = Mathf.Sin(bobTimer) * camBobAmountY;
+            float camOffsetX = Mathf.Cos(bobTimer * 0.5f) * camBobAmountX;
+            targetCamPos = camDefaultLocalPos + new Vector3(camOffsetX, camOffsetY, 0f);
+
+            if (gunTransform != null)
+            {
+                float gunClock = bobTimer + gunPhaseShift;
+                float gunOffsetY = Mathf.Sin(gunClock) * gunBobAmountY;
+                float gunOffsetX = Mathf.Cos(gunClock * 0.5f) * gunBobAmountX;
+
+                float gunDragX = Mathf.Clamp(-mouseX * gunPosSwayAmount, -0.04f, 0.04f);
+                float gunDragY = Mathf.Clamp(-mouseY * gunPosSwayAmount, -0.04f, 0.04f);
+
+                targetGunPos = gunDefaultLocalPos + new Vector3(gunOffsetX + gunDragX, gunOffsetY + gunDragY, 0f);
+            }
+
+            if (flashlightTransform != null)
+            {
+                float lightClock = bobTimer + gunPhaseShift;
+                float tiltPitch = Mathf.Sin(lightClock) * lightWalkTilt;
+                float tiltYaw = Mathf.Cos(lightClock * 0.5f) * lightWalkTilt;
+                targetLightRot = lightDefaultLocalRot * Quaternion.Euler(tiltPitch, tiltYaw, 0f);
+            }
+        }
+        else
+        {
+            targetCamPos = camDefaultLocalPos;
+
+            if (gunTransform != null)
+            {
+                float gunDragX = Mathf.Clamp(-mouseX * gunPosSwayAmount, -0.04f, 0.04f);
+                float gunDragY = Mathf.Clamp(-mouseY * gunPosSwayAmount, -0.04f, 0.04f);
+                targetGunPos = gunDefaultLocalPos + new Vector3(gunDragX, gunDragY, 0f);
+            }
+
+            if (flashlightTransform != null)
+            {
+                targetLightRot = lightDefaultLocalRot;
+            }
+        }
+
+        if (flashlightTransform != null && Time.timeScale > 0f)
+        {
+            float lagYaw = Mathf.Clamp(-mouseX * lightTurnLagAmount, -maxLightLagAngle, maxLightLagAngle);
+            float lagPitch = Mathf.Clamp(mouseY * lightTurnLagAmount, -maxLightLagAngle, maxLightLagAngle);
+
+            Quaternion lagRotation = Quaternion.Euler(lagPitch, lagYaw, 0f);
+            targetLightRot = targetLightRot * lagRotation;
+        }
+
+        float dt = (Time.timeScale > 0f) ? Time.deltaTime : Time.unscaledDeltaTime;
+        currentCamBobPos = Vector3.Lerp(currentCamBobPos, targetCamPos, dt * camSmoothSpeed);
+
+        if (gunTransform != null)
+        {
+            gunTransform.localPosition = Vector3.Lerp(gunTransform.localPosition, targetGunPos, dt * gunSmoothSpeed);
+        }
+
+        if (flashlightTransform != null)
+        {
+            flashlightTransform.localRotation = Quaternion.Slerp(flashlightTransform.localRotation, targetLightRot, dt * lightLagSpeed);
+        }
+    }
+
+    private void ApplyCameraPosition()
+    {
+        if (cameraTransform != null)
+        {
+            cameraTransform.localPosition = currentCamBobPos + currentShakeOffset;
+        }
+    }
+
+    public void TriggerCameraShake(float intensity, float duration, bool constant = false)
+    {
+        currentShakeIntensity = intensity;
+        shakeTotalDuration = duration;
+        shakeTimer = duration;
+        isConstantShake = constant;
+
+        currentRecoilJolt = new Vector3(
+            Random.Range(-0.015f, 0.015f) * intensity,
+            0.035f * intensity,
+            -0.04f * intensity
+        );
+    }
+
+    void HandleCameraShake()
+    {
+        if (shakeTimer > 0f)
+        {
+            shakeTimer -= Time.unscaledDeltaTime;
+            float progress = Mathf.Clamp01(shakeTimer / shakeTotalDuration);
+
+            // If constant, keep shake power at 100% until timer hits 0; otherwise use cubic decay
+            float power = isConstantShake ? 1.0f : Mathf.Pow(progress, 3f);
+            Vector3 vibration = Random.insideUnitSphere * (currentShakeIntensity * 0.025f * power);
+
+            currentRecoilJolt = Vector3.Lerp(currentRecoilJolt, Vector3.zero, Time.unscaledDeltaTime * 16f);
+            currentShakeOffset = (currentRecoilJolt * power) + vibration;
+        }
+        else
+        {
+            currentShakeOffset = Vector3.zero;
+            currentRecoilJolt = Vector3.zero;
+            isConstantShake = false;
+        }
+    }
+
+    public void ResetCameraShakeAndRecoil()
+    {
+        shakeTimer = 0f;
+        currentShakeOffset = Vector3.zero;
+        currentRecoilJolt = Vector3.zero;
+
+        if (cameraTransform != null)
+        {
+            currentCamBobPos = camDefaultLocalPos;
+            cameraTransform.localPosition = camDefaultLocalPos;
+        }
+    }
+
+    void HandleFootsteps()
+    {
+        if (isWalking && myCC.isGrounded && myCC.velocity.sqrMagnitude > 0.1f)
+        {
+            stepTimer += Time.deltaTime;
+            if (stepTimer >= stepInterval)
+            {
+                PlayFootstep();
+                stepTimer = 0f;
+            }
+        }
+        else
+        {
+            stepTimer = stepInterval * 0.8f;
+        }
+    }
+
+    void PlayFootstep()
+    {
+        if (footstepSource == null || footstepClips == null || footstepClips.Length == 0) return;
+
+        AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
+        footstepSource.pitch = Random.Range(0.9f, 1.1f);
+        footstepSource.PlayOneShot(clip);
+    }
+
+    public void SetWeaponAndLightActive(bool active)
+    {
+        if (gunTransform != null)
+        {
+            gunTransform.gameObject.SetActive(active);
+        }
+
+        if (flashlightTransform != null)
+        {
+            flashlightTransform.gameObject.SetActive(active);
+        }
+
+        // Reset gun state if being re-enabled
+        if (active)
+        {
+            Gun gun = GetComponentInChildren<Gun>(true);
+            if (gun != null) gun.ResetGun();
+        }
+    }
+
     public void TeleportTo(Transform targetSpawn)
     {
         if (targetSpawn == null) return;
 
-        // 1. Temporarily disable CharacterController so Unity physics allows repositioning
+        isJumpscareActive = false;
+        ResetCameraShakeAndRecoil();
+
+        // FIX: Restore weapon and flashlight when entering/reloading any room!
+        SetWeaponAndLightActive(true);
+
         if (myCC != null) myCC.enabled = false;
 
-        // 2. Reposition & rotate
         transform.position = targetSpawn.position;
         transform.rotation = targetSpawn.rotation;
-        verticalVelocity = 0f; // Reset downward falling speed
+        verticalVelocity = 0f;
 
-        // 3. Re-enable CharacterController and sync physics
         if (myCC != null) myCC.enabled = true;
         Physics.SyncTransforms();
+    }
+
+    // Causes the player's flashlight to flicker erratically
+    public void TriggerFlashlightFlicker(float duration = 0.8f, float minIntensity = 0.1f, float speed = 40f)
+    {
+        if (flashlightTransform == null) return;
+
+        Light lightComp = flashlightTransform.GetComponent<Light>();
+        if (lightComp == null) lightComp = flashlightTransform.GetComponentInChildren<Light>();
+        if (lightComp == null) return;
+
+        // PLAY FLICKER NOISE ONCE AT THE START
+        if (flashlightFlickerSFX != null)
+        {
+            AudioSource sourceToUse = (flashlightAudioSource != null) ? flashlightAudioSource : footstepSource;
+            if (sourceToUse != null)
+            {
+                sourceToUse.pitch = Random.Range(0.95f, 1.05f);
+                sourceToUse.PlayOneShot(flashlightFlickerSFX);
+            }
+        }
+
+        if (flashlightFlickerCoroutine != null) StopCoroutine(flashlightFlickerCoroutine);
+        flashlightFlickerCoroutine = StartCoroutine(FlashlightFlickerRoutine(lightComp, duration, minIntensity, speed));
+    }
+
+    private IEnumerator FlashlightFlickerRoutine(Light targetLight, float duration, float minIntensity, float speed)
+    {
+        float baseIntensity = targetLight.intensity;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float noise = Mathf.PerlinNoise(Time.time * speed, 0f);
+            float currentInt = Mathf.Lerp(minIntensity, baseIntensity, noise);
+
+            // Occasional micro-blackout drops
+            if (Random.value < 0.2f)
+            {
+                currentInt = 0f;
+            }
+
+            targetLight.intensity = currentInt;
+            yield return null;
+        }
+
+        targetLight.intensity = baseIntensity;
+        flashlightFlickerCoroutine = null;
     }
 }

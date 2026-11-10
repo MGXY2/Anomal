@@ -5,9 +5,9 @@ public class PlayerSpawnPoint : MonoBehaviour
     private void Start()
     {
         // When a new scene loads, find the persistent player and teleport them here
-        if (playermove.Instance != null)
+        if (PlayerMove.Instance != null)
         {
-            playermove.Instance.TeleportTo(transform);
+            PlayerMove.Instance.TeleportTo(transform);
         }
     }
 

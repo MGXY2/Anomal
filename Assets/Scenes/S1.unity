@@ -183,7 +183,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &5962367
 MonoBehaviour:
@@ -197,7 +196,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &5962368
 Rigidbody:
@@ -744,7 +763,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -968,7 +987,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1288,7 +1307,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 0
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &144039091
 MonoBehaviour:
@@ -1302,7 +1320,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &144039092
 Rigidbody:
@@ -1462,7 +1500,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41a82a7b83483594db0efd5841ad0bf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageRandomizer
-  stageSceneIndexes: 00000000010000000200000003000000
+  defaultStageName: Stage1
+  stageSceneNames: []
+  currentStreak: 0
 --- !u!4 &155316103
 Transform:
   m_ObjectHideFlags: 0
@@ -1558,7 +1598,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1670,7 +1710,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1782,7 +1822,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2006,7 +2046,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2118,7 +2158,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2566,7 +2606,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2678,7 +2718,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2790,7 +2830,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2902,7 +2942,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3014,7 +3054,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3940,7 +3980,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4563,6 +4603,9 @@ MonoBehaviour:
   playerSpeed: 10
   momentumDamping: 5
   camAnim: {fileID: 963194229}
+  footstepSource: {fileID: 0}
+  footstepClips: []
+  stepInterval: 0.45
 --- !u!143 &648179791
 CharacterController:
   m_ObjectHideFlags: 0
@@ -4618,8 +4661,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8891e2d733331294c8b7603f7ad89a39, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  maxHealth: 100
-  maxArmor: 50
 --- !u!114 &648179795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4699,7 +4740,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &660894848
 MonoBehaviour:
@@ -4713,7 +4753,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &660894849
 Rigidbody:
@@ -4924,7 +4984,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5002,15 +5062,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 275869cd457406c478759a8668259641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  gunAnim: {fileID: 0}
+  beamThickness: 0.15
   range: 20
-  verticalRange: 20
   bigDamage: 2
   smallDamage: 1
   gunShotRadius: 0
   nextTimeToFire: 0
   fireRate: 1
   maxAmmo: 100
-  enemyManager: {fileID: 2135338916}
+  shootClip: {fileID: 0}
+  emptyClip: {fileID: 0}
+  reloadClip: {fileID: 0}
+  reloadDelay: 0.25
   raycastLayerMask:
     serializedVersion: 2
     m_Bits: 129
@@ -5036,8 +5100,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.15, y: 0.15, z: 20}
+  m_Center: {x: 0, y: 0, z: 10}
 --- !u!82 &690074695
 AudioSource:
   m_ObjectHideFlags: 0
@@ -5312,7 +5376,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5536,7 +5600,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5648,7 +5712,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5872,7 +5936,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6080,7 +6144,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &926063188
 MonoBehaviour:
@@ -6094,7 +6157,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &926063189
 Rigidbody:
@@ -6735,7 +6818,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6779,8 +6862,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f1a67aa406a4e46a874e782e1e5f8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StagePortalTrigger
-  targetSceneIndex: 2
+  isCorrectDoor: 1
   interactKey: 101
+  promptMessage: Press E to proceed
+  maxInteractRange: 3.5
+  enterSound: {fileID: 0}
 --- !u!1 &1026430095
 GameObject:
   m_ObjectHideFlags: 0
@@ -7608,7 +7694,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7799,8 +7885,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f1a67aa406a4e46a874e782e1e5f8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StagePortalTrigger
-  targetSceneIndex: 1
+  isCorrectDoor: 1
   interactKey: 101
+  promptMessage: Press E to proceed
+  maxInteractRange: 3.5
+  enterSound: {fileID: 0}
 --- !u!65 &1099260140
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -8183,7 +8272,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9416,7 +9505,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &1326193233
 MonoBehaviour:
@@ -9430,7 +9518,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &1326193234
 Rigidbody:
@@ -9912,7 +10020,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &1380566037
 MonoBehaviour:
@@ -9926,7 +10033,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &1380566038
 Rigidbody:
@@ -10361,7 +10488,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10585,7 +10712,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10921,7 +11048,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11145,7 +11272,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11298,17 +11425,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4072602fcf0135c4e8e791e8a689c702, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  health: {fileID: 1262317465}
-  armor: {fileID: 1268496796}
-  ammo: {fileID: 1347167503}
-  healthIndicator: {fileID: 599911255}
-  health1: {fileID: 21300000, guid: ddd3dee8c62f8064c85d507eef5663b8, type: 3}
-  health2: {fileID: 21300000, guid: 20fc5ae67096625428bda3beef2303e4, type: 3}
-  health3: {fileID: 21300000, guid: da15dcccdb62fd347b8f42bd5819ccb1, type: 3}
-  health4: {fileID: 21300000, guid: 26c4f881aaea75d42bccfaaa0c27e63b, type: 3}
-  redKey: {fileID: 1721743606}
-  blueKey: {fileID: 1888214795}
-  greenKey: {fileID: 1080863547}
+  stageCountText: {fileID: 0}
+  ammoText: {fileID: 0}
+  interactPromptPanel: {fileID: 0}
+  interactPromptText: {fileID: 0}
 --- !u!1 &1706434810
 GameObject:
   m_ObjectHideFlags: 0
@@ -11501,7 +11621,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11800,7 +11920,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -11912,7 +12032,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12186,7 +12306,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12282,7 +12402,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &1817176554
 MonoBehaviour:
@@ -12296,7 +12415,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &1817176555
 Rigidbody:
@@ -12678,7 +12817,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   awarenessRadius: 8
-  aggroMat: {fileID: 2100000, guid: 4f0f225734e215348876f76e3f9cfe5a, type: 2}
   isAggro: 0
 --- !u!114 &1891291446
 MonoBehaviour:
@@ -12692,7 +12830,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85a732826393abd43a0b651f9b33055b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  enemyManager: {fileID: 2135338916}
+  monsterID: Monster_Default
+  deathExplanations:
+  - You were caught by the anomaly.
+  - It moves when you turn your back.
+  - Its eyesight is based on sound. Silence is your only escape.
+  currentState: 0
+  killReach: 1.3
+  enemyHealth: 2
+  transformDuration: 1.2
+  fadeDuration: 2
+  summonSFX: {fileID: 0}
+  constantWalkVocalSFX: {fileID: 0}
+  vocalPitchRange: {x: 0.9, y: 1.15}
+  walkFootstepSFX: {fileID: 0}
+  stepInterval: 0.45
+  shotHurtSFX: {fileID: 0}
+  dieSFX: {fileID: 0}
+  sfxAudioSource: {fileID: 0}
+  vocalAudioSource: {fileID: 0}
+  anim: {fileID: 0}
+  spriteRenderer: {fileID: 0}
   gunHitEffect: {fileID: 5563990253829115199, guid: da400027c36c23c40881d054e15a7b5b, type: 3}
 --- !u!54 &1891291447
 Rigidbody:
@@ -13351,7 +13509,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -13831,7 +13989,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -13943,7 +14101,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14055,7 +14213,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14167,7 +14325,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14279,7 +14437,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

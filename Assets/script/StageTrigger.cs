@@ -3,29 +3,32 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class StageTrigger : MonoBehaviour
 {
-    [Header("Anomaly Door Type")]
-    [Tooltip("Checked = Correct Door (advances streak + random level). Unchecked = Wrong Door (resets streak to 0 + returns to Stage 1).")]
+    [Header("Anomaly Choice Type")]
+    [Tooltip("Checked = Correct path (advances streak + random level). Unchecked = Wrong path (resets streak + returns to Stage 1).")]
     public bool isCorrectDoor = true;
 
     [Header("Interaction Settings")]
     public KeyCode interactKey = KeyCode.E;
     public string promptMessage = "Press E to proceed";
-
-    [Tooltip("Maximum allowed distance from the player model to this door.")]
     public float maxInteractRange = 3.5f;
+
+    [Header("Audio")]
+    [Tooltip("Unique sound played when pressing E on this specific door or closet (e.g. creaky wood door vs metallic closet slide).")]
+    public AudioClip enterSound;
 
     private bool isAimingAtDoor = false;
     private bool canInteract = false;
 
     void Update()
     {
-        // 1. Only check range if the gun is actively aimed at this door
+        if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
+        if (PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
+
         if (isAimingAtDoor)
         {
-            Transform player = playermove.PlayerTransform;
+            Transform player = PlayerMove.PlayerTransform;
             if (player != null)
             {
-                // 2. Measure distance from player model to the door
                 float distToPlayer = Vector3.Distance(transform.position, player.position);
 
                 if (distToPlayer <= maxInteractRange)
@@ -39,7 +42,6 @@ public class StageTrigger : MonoBehaviour
                         }
                     }
 
-                    // 3. Press E to proceed
                     if (Input.GetKeyDown(interactKey))
                     {
                         if (CanvasManager.Instance != null)
@@ -47,12 +49,25 @@ public class StageTrigger : MonoBehaviour
                             CanvasManager.Instance.SetInteractPrompt(false);
                         }
 
-                        if (StageRandomizer.Instance != null)
+                        // EVALUATE VIA STAGE MANAGER
+                        bool isSuccess = false;
+                        if (StageManager.Instance != null)
                         {
-                            if (isCorrectDoor)
-                                StageRandomizer.Instance.LoadRandomStage();
-                            else
-                                StageRandomizer.Instance.LoadWrongStagePenalty();
+                            isSuccess = StageManager.Instance.EvaluateDoorSuccess(isCorrectDoor);
+                        }
+                        else
+                        {
+                            isSuccess = isCorrectDoor;
+                        }
+
+                        if (StageTransitionManager.Instance != null)
+                        {
+                            StageTransitionManager.Instance.StartTransition(isSuccess, enterSound);
+                        }
+                        else if (StageRandomizer.Instance != null)
+                        {
+                            if (isSuccess) StageRandomizer.Instance.LoadRandomStage();
+                            else StageRandomizer.Instance.LoadWrongStagePenalty();
                         }
                     }
                     return;
@@ -60,7 +75,6 @@ public class StageTrigger : MonoBehaviour
             }
         }
 
-        // Hide prompt if out of range or not aiming at the door
         if (canInteract)
         {
             canInteract = false;
@@ -71,7 +85,6 @@ public class StageTrigger : MonoBehaviour
         }
     }
 
-    // Fired when the Gun's forward aim collider enters the door
     private void OnTriggerEnter(Collider other)
     {
         if (other.GetComponent<Gun>() != null || other.GetComponentInParent<Gun>() != null)
@@ -80,7 +93,6 @@ public class StageTrigger : MonoBehaviour
         }
     }
 
-    // Fired when the player turns the gun away from the door
     private void OnTriggerExit(Collider other)
     {
         if (other.GetComponent<Gun>() != null || other.GetComponentInParent<Gun>() != null)

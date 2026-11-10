@@ -1,93 +1,44 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class PlayerHealth : MonoBehaviour
 {
-
-    public int maxHealth;
-    private int health;
-
-    public int maxArmor;
-    private int armor;
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void OnTriggerEnter(Collider other)
     {
-        health = maxHealth;
-        CanvasManager.Instance.updateHealth(health);
-        CanvasManager.Instance.updateArmor(armor);
+        CheckEnemyContact(other.gameObject);
     }
 
-    // Update is called once per frame
-    void Update()
+    private void OnCollisionEnter(Collision collision)
     {
-        if (Input.GetKeyDown(KeyCode.RightShift))
-        {
-            DamagePlayer(30);
-            Debug.Log("oof");
-        }
+        CheckEnemyContact(collision.gameObject);
     }
 
-
-    public void DamagePlayer(int damage)
+    private void OnControllerColliderHit(ControllerColliderHit hit)
     {
-        if (armor > 0)
+        CheckEnemyContact(hit.gameObject);
+    }
+
+    private void CheckEnemyContact(GameObject obj)
+    {
+        // Only objects tagged "Enemy" trigger jumpscares/death
+        // Plants tagged "Objects" are safely ignored
+        if (obj.CompareTag("Enemy") || (obj.transform.root != null && obj.transform.root.CompareTag("Enemy")))
         {
-            if (armor >= damage)
+            EnemyJumpscare jumpscare = obj.GetComponentInParent<EnemyJumpscare>();
+            if (jumpscare != null)
             {
-                armor -= damage;
+                jumpscare.StartJumpscare();
             }
-            else if (armor < damage)
+            else
             {
-                int remainingDamage;
-
-                remainingDamage = damage - armor;
-
-                armor = 0;
-
-                health -= remainingDamage;
+                IMonster killer = obj.GetComponentInParent<IMonster>();
+                if (GameOverManager.Instance != null && !GameOverManager.Instance.IsGameOver)
+                {
+                    GameOverManager.Instance.TriggerGameOver(killer);
+                }
             }
         }
-        else
-        {
-            health -= damage;
-        }
-
-        if (health <= 0)
-        {
-            Scene currentScene = SceneManager.GetActiveScene();
-            SceneManager.LoadScene(currentScene.buildIndex);
-        }
-
-        CanvasManager.Instance.updateHealth(health);
-        CanvasManager.Instance.updateArmor(armor);
     }
-    public void GiveHealth(int amount, GameObject pickup)
-    {
-        if(health < maxHealth)
-        {
-            health += amount;
-            Destroy(pickup);
-        }
 
-        if (health > maxHealth)
-        {
-            health = maxHealth;
-        }
-        CanvasManager.Instance.updateHealth(health);
-    }
-    public void GiveArmor(int amount, GameObject pickup)
-    {
-        if (armor < maxArmor)
-        {
-            armor += amount;
-            Destroy(pickup);
-        }
-
-        if (armor > maxArmor)
-        {
-            armor = maxArmor;
-        }
-        CanvasManager.Instance.updateArmor(armor);
-    }
+    public void GiveHealth(int amount, GameObject pickup) { if (pickup != null) Destroy(pickup); }
+    public void GiveArmor(int amount, GameObject pickup) { if (pickup != null) Destroy(pickup); }
 }
