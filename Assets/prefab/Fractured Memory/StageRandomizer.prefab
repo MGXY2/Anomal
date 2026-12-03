@@ -45,4 +45,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageRandomizer
   defaultStageName: Normal
-  stageSceneNames: []
+  stageSceneNames:
+  - Normal
+  - Xtra1
+  - Xtra2
+  - Xtra3
+  - Xtra4
+  - Xtra5
+  - Changed1
+  - Changed2
+  - Changed3
+  - Missing1
+  - Missing2
+  - Missing3
+  currentStreak: 0

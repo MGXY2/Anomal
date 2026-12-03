@@ -1195,7 +1195,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f1a67aa406a4e46a874e782e1e5f8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageTrigger
-  isCorrectDoor: 1
+  exitID: 1
+  fallbackIsCorrectDoor: 1
   interactKey: 101
   promptMessage: Press E to proceed
   maxInteractRange: 4
@@ -2885,7 +2886,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f1a67aa406a4e46a874e782e1e5f8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageTrigger
-  isCorrectDoor: 1
+  exitID: 0
+  fallbackIsCorrectDoor: 0
   interactKey: 101
   promptMessage: Press E to proceed
   maxInteractRange: 4

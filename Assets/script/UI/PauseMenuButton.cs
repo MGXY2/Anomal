@@ -62,25 +62,33 @@ public class PauseMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     private void PlayHoverSFX()
     {
-        if (PauseManager.Instance == null || PauseManager.Instance.uiAudioSource == null) return;
-
-        AudioClip clipToPlay = customHoverSFX != null ? customHoverSFX : PauseManager.Instance.buttonHoverSFX;
-        if (clipToPlay != null)
+        // 1. Check Pause Menu
+        if (PauseManager.Instance != null && PauseManager.Instance.uiAudioSource != null)
         {
-            PauseManager.Instance.uiAudioSource.pitch = 1f;
-            PauseManager.Instance.uiAudioSource.PlayOneShot(clipToPlay);
+            AudioClip clip = customHoverSFX != null ? customHoverSFX : PauseManager.Instance.buttonHoverSFX;
+            if (clip != null) PauseManager.Instance.uiAudioSource.PlayOneShot(clip);
+        }
+        // 2. Check Main Menu
+        else if (MainMenuManager.Instance != null && MainMenuManager.Instance.uiAudioSource != null)
+        {
+            AudioClip clip = customHoverSFX != null ? customHoverSFX : MainMenuManager.Instance.buttonHoverSFX;
+            if (clip != null) MainMenuManager.Instance.uiAudioSource.PlayOneShot(clip);
         }
     }
 
     private void PlayClickSFX()
     {
-        if (PauseManager.Instance == null || PauseManager.Instance.uiAudioSource == null) return;
-
-        AudioClip clipToPlay = customClickSFX != null ? customClickSFX : PauseManager.Instance.buttonClickSFX;
-        if (clipToPlay != null)
+        // 1. Check Pause Menu
+        if (PauseManager.Instance != null && PauseManager.Instance.uiAudioSource != null)
         {
-            PauseManager.Instance.uiAudioSource.pitch = 1f;
-            PauseManager.Instance.uiAudioSource.PlayOneShot(clipToPlay);
+            AudioClip clip = customClickSFX != null ? customClickSFX : PauseManager.Instance.buttonClickSFX;
+            if (clip != null) PauseManager.Instance.uiAudioSource.PlayOneShot(clip);
+        }
+        // 2. Check Main Menu
+        else if (MainMenuManager.Instance != null && MainMenuManager.Instance.uiAudioSource != null)
+        {
+            AudioClip clip = customClickSFX != null ? customClickSFX : MainMenuManager.Instance.buttonClickSFX;
+            if (clip != null) MainMenuManager.Instance.uiAudioSource.PlayOneShot(clip);
         }
     }
 

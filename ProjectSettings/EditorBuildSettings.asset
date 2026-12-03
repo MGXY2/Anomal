@@ -6,16 +6,43 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Normal.unity
+    path: Assets/Scenes/Final Set/MainMenu.unity
+    guid: 0919c48f6e09fce4aa50b074c7277e68
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Normal.unity
     guid: e845391ea2987b0439301742c984b315
   - enabled: 1
-    path: Assets/Scenes/Missing1.unity
-    guid: 443c8d843eed1c64f9afdeaa327efb10
+    path: Assets/Scenes/Final Set/Xtra1.unity
+    guid: 2cce3d43c89faeb44b58e0168a495380
   - enabled: 1
-    path: Assets/Scenes/Changed1.unity
-    guid: e8dbd900de6dd3646a8b449df46e07a8
+    path: Assets/Scenes/Final Set/Xtra2.unity
+    guid: 84f0d885dd25c294f9d450a9ffb1e66a
   - enabled: 1
-    path: Assets/Scenes/Extra1.unity
-    guid: 4089473618babdd49bdc5999876212e9
+    path: Assets/Scenes/Final Set/Xtra3.unity
+    guid: 41d48b9a2f2461d47be06f9eb6d86650
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Xtra4.unity
+    guid: 32ec17cdedd7b054e97340aa0343ccea
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Xtra5.unity
+    guid: 72e7e7fe38858484e98c1cfdd2235c25
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Changed1.unity
+    guid: b58ec358588f426419b2729755c82165
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Changed2.unity
+    guid: 1339ac3850b5dc745b8ee32d01cd2173
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Changed3.unity
+    guid: 3912e4eca089b6445913304001149a4f
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Missing1.unity
+    guid: ffadabbbf1515974294af71c2f298eb1
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Missing2.unity
+    guid: c41a2d5f8e4eab54b981b7d312a3fb84
+  - enabled: 1
+    path: Assets/Scenes/Final Set/Missing3.unity
+    guid: 8a2d5fbc3e16969479a9cc19b004aa0b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}

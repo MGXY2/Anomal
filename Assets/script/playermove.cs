@@ -12,8 +12,10 @@ public class PlayerMove : MonoBehaviour
     public float playerSpeed = 10f;
     public float momentumDamping = 5f;
 
-    [Header("1. Camera Head Bob")]
+    [Header("1. Camera Head Bob & Eye Level")]
     public Transform cameraTransform;
+    [Tooltip("Default eye height from the floor (1.6m - 1.7m is standard human eye level).")]
+    public float eyeHeight = 1.65f;
     public float camBobSpeed = 10f;
     public float camBobAmountY = 0.04f;
     public float camBobAmountX = 0.02f;
@@ -96,6 +98,14 @@ public class PlayerMove : MonoBehaviour
 
         if (cameraTransform != null)
         {
+            // FIX: If camera local Y is too low (waist/floor), snap it to human eye height!
+            Vector3 pos = cameraTransform.localPosition;
+            if (pos.y < 1.0f)
+            {
+                pos.y = eyeHeight;
+                cameraTransform.localPosition = pos;
+            }
+
             camDefaultLocalPos = cameraTransform.localPosition;
             targetCamPos = camDefaultLocalPos;
             currentCamBobPos = camDefaultLocalPos;

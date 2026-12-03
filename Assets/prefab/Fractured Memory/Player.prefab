@@ -211,7 +211,7 @@ MonoBehaviour:
   gunShotRadius: 0
   nextTimeToFire: 0
   fireRate: 0.7
-  maxAmmo: 10
+  maxAmmo: 7
   shootClip: {fileID: 8300000, guid: f472b65aff48ff14383fe7e1f763bf21, type: 3}
   emptyClip: {fileID: 8300000, guid: a8648e42766749c43879aac2adac721f, type: 3}
   reloadClip: {fileID: 8300000, guid: cc7814d8d53e0bd4181c29e7ab904ab5, type: 3}
@@ -5340,7 +5340,7 @@ Transform:
   m_GameObject: {fileID: 5426789592325485238}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.761, z: 0}
+  m_LocalPosition: {x: 0, y: 0.75, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5668,8 +5668,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMove
   playerSpeed: 4
-  momentumDamping: 4
+  momentumDamping: 6
   cameraTransform: {fileID: 7072422111731173359}
+  eyeHeight: 0.75
   camBobSpeed: 8
   camBobAmountY: 0.1
   camBobAmountX: 0.05

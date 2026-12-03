@@ -3,9 +3,12 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class StageTrigger : MonoBehaviour
 {
-    [Header("Anomaly Choice Type")]
-    [Tooltip("Checked = Correct path (advances streak + random level). Unchecked = Wrong path (resets streak + returns to Stage 1).")]
-    public bool isCorrectDoor = true;
+    [Header("Exit Identity (Handled by StageManager)")]
+    [Tooltip("Set one door to Exit1 and the other to Exit2. StageManager handles the rest!")]
+    public ExitID exitID = ExitID.Exit2;
+
+    [Tooltip("Only used as a fallback if there is no StageManager in the scene.")]
+    public bool fallbackIsCorrectDoor = true;
 
     [Header("Interaction Settings")]
     public KeyCode interactKey = KeyCode.E;
@@ -13,7 +16,6 @@ public class StageTrigger : MonoBehaviour
     public float maxInteractRange = 3.5f;
 
     [Header("Audio")]
-    [Tooltip("Unique sound played when pressing E on this specific door or closet (e.g. creaky wood door vs metallic closet slide).")]
     public AudioClip enterSound;
 
     private bool isAimingAtDoor = false;
@@ -49,15 +51,15 @@ public class StageTrigger : MonoBehaviour
                             CanvasManager.Instance.SetInteractPrompt(false);
                         }
 
-                        // EVALUATE VIA STAGE MANAGER
+                        // Automatically evaluate based on ExitID and StageType
                         bool isSuccess = false;
                         if (StageManager.Instance != null)
                         {
-                            isSuccess = StageManager.Instance.EvaluateDoorSuccess(isCorrectDoor);
+                            isSuccess = StageManager.Instance.EvaluateExit(exitID);
                         }
                         else
                         {
-                            isSuccess = isCorrectDoor;
+                            isSuccess = fallbackIsCorrectDoor;
                         }
 
                         if (StageTransitionManager.Instance != null)

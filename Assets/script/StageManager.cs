@@ -3,10 +3,16 @@ using UnityEngine;
 
 public enum StageType
 {
-    Normal,     // Standard baseline corridor (no anomalies)
-    Missing,    // Anomaly: a prop, door, or detail is missing
-    Changed,    // Anomaly: a prop, texture, or layout has been altered
-    Extra       // Anomaly: hostile enemy/phantom present (combat locked)
+    Normal,     // Exit 2 is correct
+    Missing,    // Exit 1 is correct
+    Changed,    // Exit 1 is correct
+    Extra       // Exit 2 is correct (only after all enemies are dead)
+}
+
+public enum ExitID
+{
+    Exit1,
+    Exit2
 }
 
 public class StageManager : MonoBehaviour
@@ -14,7 +20,7 @@ public class StageManager : MonoBehaviour
     public static StageManager Instance { get; private set; }
 
     [Header("Stage Classification")]
-    [Tooltip("Normal, Missing, Changed, or Extra (Extra is combat-locked until enemies are dead).")]
+    [Tooltip("Normal/Extra -> Exit 2 wins. Missing/Changed -> Exit 1 wins.")]
     public StageType stageType = StageType.Normal;
     public string stageIdentifier = "Stage_Default";
 
@@ -48,20 +54,17 @@ public class StageManager : MonoBehaviour
         ScanEnemiesInScene();
     }
 
-    // FIX: Scans by Component so plants tagged "Objects" are tracked from frame 1!
     public void ScanEnemiesInScene()
     {
         trackedEnemies.Clear();
 
-        // 1. Scan normal enemies (Plants/chasers), excluding inanimate triggers
         Enemy[] normalEnemies = FindObjectsByType<Enemy>();
         foreach (var enemy in normalEnemies)
         {
-            if (enemy is ShootableEnemyTrigger) continue; // Skip trigger bells/crystals
+            if (enemy is ShootableEnemyTrigger) continue;
             RegisterRoot(enemy.gameObject);
         }
 
-        // 2. Scan Phantoms
         EnemyMovement[] phantoms = FindObjectsByType<EnemyMovement>();
         foreach (var phantom in phantoms)
         {
@@ -76,7 +79,7 @@ public class StageManager : MonoBehaviour
             stageType = StageType.Extra;
         }
 
-        Debug.Log($"[StageManager] Stage: '{stageIdentifier}' | Type: {stageType} | Active Enemies Tracked: {initialEnemyCount}");
+        Debug.Log($"[StageManager] Stage: '{stageIdentifier}' | Type: {stageType} | Enemies: {initialEnemyCount}");
     }
 
     private void RegisterRoot(GameObject obj)
@@ -98,36 +101,43 @@ public class StageManager : MonoBehaviour
             trackedEnemies.Remove(rootEnemy);
             aliveEnemyCount = Mathf.Max(0, aliveEnemyCount - 1);
 
-            Debug.Log($"[StageManager] Enemy cleared. Remaining: {aliveEnemyCount}/{initialEnemyCount}");
-
             if (AreAllEnemiesDead)
             {
-                Debug.Log("[StageManager] All enemies defeated! Winning door is now UNLOCKED.");
+                Debug.Log("[StageManager] All enemies defeated! Exit 2 is now UNLOCKED.");
             }
         }
     }
 
     public void NotifyEnemySummoned(GameObject summoner)
     {
-        Debug.Log($"[StageManager] Enemy summoned: {summoner.name}");
         OnAnyEnemySummoned?.Invoke(summoner);
     }
 
-    public bool EvaluateDoorSuccess(bool nominallyCorrectDoor)
+    // Automatically evaluates Exit 1 vs Exit 2 based on StageType and living enemies
+    public bool EvaluateExit(ExitID exitID)
     {
-        if (stageType == StageType.Extra || initialEnemyCount > 0)
+        // 1. If enemies are still alive (Extra stage lock), BOTH exits return false!
+        if (aliveEnemyCount > 0)
         {
-            if (aliveEnemyCount > 0)
-            {
-                Debug.Log("[StageManager] Exit denied! Enemies still active. Both doors lead to penalty.");
-                return false;
-            }
-            else
-            {
-                return nominallyCorrectDoor;
-            }
+            Debug.Log($"[StageManager] Exit denied on {exitID}! {aliveEnemyCount} enemy(s) still alive.");
+            return false;
         }
 
-        return nominallyCorrectDoor;
+        // 2. Otherwise evaluate by Stage Type:
+        switch (stageType)
+        {
+            case StageType.Normal:
+            case StageType.Extra:
+                // Exit 2 is correct; Exit 1 is wrong
+                return (exitID == ExitID.Exit2);
+
+            case StageType.Missing:
+            case StageType.Changed:
+                // Exit 1 is correct; Exit 2 is wrong
+                return (exitID == ExitID.Exit1);
+
+            default:
+                return false;
+        }
     }
 }

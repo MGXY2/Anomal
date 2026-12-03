@@ -92,6 +92,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AmmoSpawnerGroup
   ammoPickupPrefab: {fileID: 2679545318713118745, guid: eeacadceade6c66459b2dee3aa7d10de, type: 3}
+  splitHalfOnExtra: 1
   dropChance: 0.3
   randomDropCount: 1
   pityThreshold: 2

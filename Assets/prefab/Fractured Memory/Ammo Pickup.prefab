@@ -67,7 +67,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a39e4dc7eae56e41be9a032fff2908d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AmmoPickup
-  ammoAmount: 2
+  ammoAmount: 1
   fadeInDuration: 0.5
   interactKey: 101
   promptMessage: '[E]'

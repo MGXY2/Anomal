@@ -13,6 +13,7 @@ public class PauseManager : MonoBehaviour
     [Header("Scene Destination Settings")]
     [Tooltip("The exact name of Stage 1 to reset to when clicking Restart.")]
     public string stage1SceneName = "Stage1";
+    public string mainMenuSceneName = "Main Menu";
 
     [Header("UI References")]
     public GameObject pauseRootPanel;
@@ -46,6 +47,10 @@ public class PauseManager : MonoBehaviour
     public AudioClip buttonSlideSFX;
     public AudioClip buttonHoverSFX;
     public AudioClip buttonClickSFX;
+
+    [Header("Menu Return Audio")]
+    [Tooltip("Optional custom sound played when quitting to Main Menu.")]
+    public AudioClip toMenuTransitionSFX;
 
     public bool IsPaused { get; private set; } = false;
 
@@ -312,13 +317,11 @@ public class PauseManager : MonoBehaviour
         ResumeGame();
     }
 
-    // FIX 2: Smooth restart without abrupt pause menu pop
     public void OnClickRestart()
     {
         IsPaused = false;
         isClosing = false;
 
-        // FIX: Reset streak immediately
         if (StageRandomizer.Instance != null)
         {
             StageRandomizer.Instance.ResetStreak();
@@ -360,9 +363,53 @@ public class PauseManager : MonoBehaviour
         if (pauseRootPanel != null) pauseRootPanel.SetActive(false);
     }
 
-    public void OnClickQuit()
+    // Returns to the Main Menu and cleans up in-game singletons
+    public void OnClickMainMenu()
+    {
+        IsPaused = false;
+        isClosing = false;
+
+        // 1. Block button clicks immediately
+        foreach (var btn in menuButtons)
+        {
+            if (btn != null)
+            {
+                CanvasGroup cg = btn.GetComponent<CanvasGroup>();
+                if (cg != null) cg.blocksRaycasts = false;
+            }
+        }
+
+        // 2. FIX: Do NOT abruptly pop off! Hide smoothly UNDER the black fade
+        StartCoroutine(HidePausePanelUnderBlack(0.35f));
+
+        // 3. Trigger the transition
+        if (StageTransitionManager.Instance != null)
+        {
+            StageTransitionManager.Instance.TransitionToMainMenu(mainMenuSceneName, toMenuTransitionSFX);
+        }
+        else
+        {
+            CleanupGameplaySingletons();
+            SceneManager.LoadScene(mainMenuSceneName);
+        }
+    }
+
+    // Quits game (both in standalone build and Unity Editor)
+    public void OnClickQuitGame()
     {
         Time.timeScale = 1f;
         Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+
+    private void CleanupGameplaySingletons()
+    {
+        if (PlayerMove.Instance != null) Destroy(PlayerMove.Instance.gameObject);
+        if (CanvasManager.Instance != null) Destroy(CanvasManager.Instance.gameObject);
+        if (EnemyManager.Instance != null) Destroy(EnemyManager.Instance.gameObject);
+        if (StageRandomizer.Instance != null) StageRandomizer.Instance.ResetStreak();
     }
 }

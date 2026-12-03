@@ -83,6 +83,10 @@ public class GameOverManager : MonoBehaviour
     [Tooltip("Dedicated AudioSource outside the Root Panel so it never cuts off when the panel hides.")]
     public AudioSource uiAudioSource;
 
+    [Header("Menu Return Audio")]
+    [Tooltip("Optional custom sound played when returning to Main Menu from Game Over.")]
+    public AudioClip toMenuTransitionSFX;
+
     public bool IsGameOver { get; private set; } = false;
 
     private Vector2 origin1, origin2, origin3;
@@ -336,13 +340,56 @@ public class GameOverManager : MonoBehaviour
 
     public void OnClickMainMenu()
     {
-        Time.timeScale = 1f;
+        if (isRetrying) return;
+        if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
+
+        // 1. Block further clicks immediately (keeps UI visible during fade)
+        if (retryButton != null)
+        {
+            CanvasGroup cg = retryButton.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+            }
+        }
+        if (mainMenuButton != null)
+        {
+            CanvasGroup cg = mainMenuButton.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+            }
+        }
+
+        // 2. Keep gameOverRootPanel active! StageTransitionManager will hide it once black.
+        if (StageTransitionManager.Instance != null)
+        {
+            StageTransitionManager.Instance.TransitionToMainMenu(mainMenuSceneName, toMenuTransitionSFX);
+        }
+        else
+        {
+            // Fallback if no transition manager exists
+            HideAndResetUnderBlack();
+            Time.timeScale = 1f;
+
+            if (PlayerMove.Instance != null) Destroy(PlayerMove.Instance.gameObject);
+            if (CanvasManager.Instance != null) Destroy(CanvasManager.Instance.gameObject);
+            if (EnemyManager.Instance != null) Destroy(EnemyManager.Instance.gameObject);
+            if (StageRandomizer.Instance != null) StageRandomizer.Instance.ResetStreak();
+
+            string menu = !string.IsNullOrEmpty(mainMenuSceneName) ? mainMenuSceneName : "MainMenu";
+            SceneManager.LoadScene(menu);
+        }
+    }
+
+    // Called by StageTransitionManager once the black screen completely covers the view
+    public void HideAndResetUnderBlack()
+    {
         IsGameOver = false;
-
+        isRetrying = false;
         if (gameOverRootPanel != null) gameOverRootPanel.SetActive(false);
-
-        string menu = !string.IsNullOrEmpty(mainMenuSceneName) ? mainMenuSceneName : SceneManager.GetSceneByBuildIndex(0).name;
-        SceneManager.LoadScene(menu);
     }
 
     private void PlaySFX(AudioClip clip, float pitch)
