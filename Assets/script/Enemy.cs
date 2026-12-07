@@ -9,6 +9,7 @@ public class Enemy : MonoBehaviour, IMonster
     [Header("Monster Identity & Death Lore")]
     public string monsterID = "Monster_Default";
     public string MonsterID => monsterID;
+    private MonsterLampAI monsterLampAI;
 
     [Header("Summon State")]
     [SerializeField] private bool _isSummoned = false;
@@ -63,6 +64,7 @@ public class Enemy : MonoBehaviour, IMonster
     {
         agent = GetComponent<NavMeshAgent>();
         enemyCollider = GetComponent<Collider>();
+        monsterLampAI = GetComponent<MonsterLampAI>();
 
         if (anim == null) anim = GetComponentInChildren<Animator>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -353,8 +355,17 @@ public class Enemy : MonoBehaviour, IMonster
         yield return new WaitForSeconds(transformDuration);
 
         currentState = EnemyState.Walking;
-        if (agent != null) agent.isStopped = false;
-        if (anim != null) anim.SetBool("isWalking", true);
+
+        if (agent != null)
+            agent.isStopped = false;
+
+        if (anim != null)
+            anim.SetBool("isWalking", true);
+
+        if (monsterLampAI != null)
+        {
+            monsterLampAI.WakeUp();
+        }
     }
 
     protected virtual void Die()
