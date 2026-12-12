@@ -19,18 +19,25 @@ public class mouselock : MonoBehaviour
 
     void Update()
     {
-        if (PlayerMove.isJumpscareActive) return;
-        if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver) return;
+        // Only allow a free cursor during Pause, Transitions, or Game Over
         if (PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
+        if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver) return;
 
-        // 2. If NOT paused, continuously ensure mouse is locked and hidden
+        // Force cursor locked & hidden (even during jumpscare, countering Unity Editor's ESC release)
         if (Cursor.lockState != CursorLockMode.Locked || Cursor.visible)
         {
             LockMouse();
         }
 
-        // 3. Mouse look calculation
+        // Block all camera look input during jumpscare
+        if (PlayerMove.isJumpscareActive)
+        {
+            if (Input.GetKeyUp(KeyCode.Escape)) LockMouse();
+            return;
+        }
+
+        // Mouse look calculation
         float mouseX = Input.GetAxis("Mouse X") * sensitivity * Time.deltaTime;
         float mouseY = Input.GetAxis("Mouse Y") * sensitivity * Time.deltaTime;
 

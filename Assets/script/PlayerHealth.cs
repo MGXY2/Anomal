@@ -19,22 +19,42 @@ public class PlayerHealth : MonoBehaviour
 
     private void CheckEnemyContact(GameObject obj)
     {
-        // Only objects tagged "Enemy" trigger jumpscares/death
-        // Plants tagged "Objects" are safely ignored
-        if (obj.CompareTag("Enemy") || (obj.transform.root != null && obj.transform.root.CompareTag("Enemy")))
+        // 1. NEVER kill on inanimate objects or shootable triggers (like the Doll)
+        if (obj.CompareTag("Objects") || obj.GetComponentInParent<ShootableEnemyTrigger>() != null)
         {
-            EnemyJumpscare jumpscare = obj.GetComponentInParent<EnemyJumpscare>();
-            if (jumpscare != null)
+            return;
+        }
+
+        // 2. Check if the touched collider itself (or its immediate enemy component) is tagged "Enemy"
+        bool isEnemy = obj.CompareTag("Enemy");
+
+        if (!isEnemy)
+        {
+            // Support child hitboxes on an Enemy or Phantom without leaking to unrelated prefab roots
+            Enemy enemyParent = obj.GetComponentInParent<Enemy>();
+            EnemyMovement phantomParent = obj.GetComponentInParent<EnemyMovement>();
+
+            if ((enemyParent != null && enemyParent.CompareTag("Enemy")) ||
+                (phantomParent != null && phantomParent.CompareTag("Enemy")))
             {
-                jumpscare.StartJumpscare();
+                isEnemy = true;
             }
-            else
+        }
+
+        if (!isEnemy) return;
+
+        // 3. Execute jumpscare or instant Game Over
+        EnemyJumpscare jumpscare = obj.GetComponentInParent<EnemyJumpscare>();
+        if (jumpscare != null)
+        {
+            jumpscare.StartJumpscare();
+        }
+        else
+        {
+            IMonster killer = obj.GetComponentInParent<IMonster>();
+            if (GameOverManager.Instance != null && !GameOverManager.Instance.IsGameOver)
             {
-                IMonster killer = obj.GetComponentInParent<IMonster>();
-                if (GameOverManager.Instance != null && !GameOverManager.Instance.IsGameOver)
-                {
-                    GameOverManager.Instance.TriggerGameOver(killer);
-                }
+                GameOverManager.Instance.TriggerGameOver(killer);
             }
         }
     }

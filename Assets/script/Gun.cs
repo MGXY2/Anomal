@@ -100,6 +100,7 @@ public class Gun : MonoBehaviour
 
     void Update()
     {
+        if (PlayerMove.isJumpscareActive) return;
         if (PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
         if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver) return;

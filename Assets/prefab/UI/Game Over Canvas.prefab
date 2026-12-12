@@ -837,6 +837,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameOverManager
   gameOverRootPanel: {fileID: 1957183739471324009}
   blackFadeImage: {fileID: 4436964234634167467}
+  monsterLampAI: {fileID: 0}
   shatterOverlay1: {fileID: 6631941566562171457}
   shatterOverlay2: {fileID: 5662311455459530459}
   shatterOverlay3: {fileID: 5936079603888978882}

@@ -5,28 +5,24 @@ using UnityEngine.AI;
 public class EnemyJumpscare : MonoBehaviour
 {
     [Header("1. Distances & Offsets")]
-    [Tooltip("How far the monster steps back relative to player for the wind-up (keeps world Y pos).")]
     public float initialDistance = 3.0f;
-    [Tooltip("How close the monster lunges to the player camera.")]
     public float zoomDistance = 0.85f;
-    [Tooltip("Adjustable height offset during zoom-in so different enemy sizes match eye level.")]
     public float zoomYOffset = -0.1f;
-    [Tooltip("Adjustable horizontal offset (nudge left/right if 2D sprite artwork or pivot is skewed).")]
     public float zoomXOffset = 0f;
 
     [Header("2. Wall & Obstacle Avoidance")]
-    [Tooltip("If checked, automatically repositions monster into clear hallway space if obstructed by a wall.")]
     public bool avoidWallObstruction = true;
-    [Tooltip("Layers considered walls/geometry. Automatically excludes Player and Enemy layers.")]
     public LayerMask obstacleMask = ~0;
-    [Tooltip("Minimum open distance required in front of the player before looking for a clearer angle.")]
     public float minClearanceThreshold = 2.0f;
 
-    [Header("3. Phase Durations")]
+    [Header("3. Phase Durations & Weapon Drop")]
     public float windUpDuration = 0.8f;
     public float zoomDuration = 0.2f;
+    public float gunDropDuration = 0.18f;
+    public float gunDropDistance = 0.55f;
+    public float hudFadeOutDuration = 0.18f;
 
-    [Header("4. Phase 3: Zoomed Hold & Camera Shake")]
+    [Header("4. Zoomed Hold & Camera Shake")]
     public float shakeDelay = 0.1f;
     public float jumpscareShakeIntensity = 2.5f;
     public float jumpscareShakeDuration = 0.4f;
@@ -42,6 +38,7 @@ public class EnemyJumpscare : MonoBehaviour
     public float minFlickerIntensity = 0.4f;
 
     [Header("6. Jumpscare Audio")]
+    public float preJumpscareAudioFadeDuration = 0.25f;
     public AudioClip screamSFX;
     public AudioClip attackSFX;
     public AudioClip lightFlickerSFX;
@@ -52,12 +49,41 @@ public class EnemyJumpscare : MonoBehaviour
     public string windUpTrigger = "WindUp";
     public string attackTrigger = "Attack";
 
+    [Header("8. Lamp Unique Flash Jumpscare Mode")]
+    public bool useFlashJumpscare = false;
+    public Light monsterLampLight;
+    public CanvasGroup jumpscareWhiteUI;
+    public CanvasGroup jumpscareOverlay;
+    public float jumpscareOverlayShakeIntensity = 20f;
+
+    [Header("Lamp Flash Jumpscare Timings")]
+    public float jumpscareLightIncreaseDuration = 0.2f;
+    public float jumpscareLightPeakIntensity = 15f;
+    public float jumpscareFadeInDuration = 0.15f;
+    public float jumpscareFlashHoldDuration = 0.25f;
+    public float jumpscareLampFadeOutDuration = 0.3f;
+    public float jumpscareWhiteFadeOutDuration = 0.25f;
+    public float jumpscareOverlayFadeOutDuration = 0.6f;
+
     private bool isJumpscaring = false;
+    private bool isShakingJumpscareOverlay = false;
     private Coroutine flickerCoroutine;
+    private Coroutine jumpscareOverlayShakeCoroutine;
+    private RectTransform jumpscareOverlayRect;
+    private Vector2 originalJumpscareOverlayPos;
 
     private void Awake()
     {
         if (anim == null) anim = GetComponentInChildren<Animator>();
+        if (monsterLampLight == null) monsterLampLight = GetComponentInChildren<Light>();
+
+        if (jumpscareWhiteUI != null) jumpscareWhiteUI.alpha = 0f;
+        if (jumpscareOverlay != null)
+        {
+            jumpscareOverlayRect = jumpscareOverlay.GetComponent<RectTransform>();
+            if (jumpscareOverlayRect != null) originalJumpscareOverlayPos = jumpscareOverlayRect.anchoredPosition;
+            jumpscareOverlay.alpha = 0f;
+        }
 
         if (jumpscareAudioSource == null)
         {
@@ -79,29 +105,53 @@ public class EnemyJumpscare : MonoBehaviour
         StartCoroutine(JumpscareRoutine());
     }
 
+    // FIX: Cleanly plays animation state WITHOUT double-triggering self-transitions!
+    private void PlayAnimClean(string stateOrTriggerName)
+    {
+        if (anim == null || string.IsNullOrEmpty(stateOrTriggerName)) return;
+
+        anim.speed = 1f;
+        anim.ResetTrigger(windUpTrigger);
+        anim.ResetTrigger(attackTrigger);
+        anim.ResetTrigger("FlashWindUp");
+
+        int hash = Animator.StringToHash(stateOrTriggerName);
+        if (anim.HasState(0, hash))
+        {
+            anim.Play(hash, 0, 0f);
+        }
+        else
+        {
+            anim.SetTrigger(stateOrTriggerName);
+        }
+    }
+
     private IEnumerator JumpscareRoutine()
     {
         isJumpscaring = true;
         PlayerMove.isJumpscareActive = true;
 
-        // 1. Mute all ambient enemy audio
         Enemy enemyComponent = GetComponent<Enemy>();
         if (enemyComponent != null)
         {
             enemyComponent.currentState = EnemyState.Jumpscaring;
-            enemyComponent.MuteAudio();
         }
-        Enemy.MuteAllEnemies();
+        Enemy.FadeOutAllEnemiesAudio(preJumpscareAudioFadeDuration);
 
         EnemyMovement phantomMove = GetComponent<EnemyMovement>();
         if (phantomMove != null)
         {
-            phantomMove.MuteAudio();
             phantomMove.enabled = false;
         }
-        EnemyMovement.MuteAllPhantoms();
+        EnemyMovement.FadeOutAllPhantomsAudio(preJumpscareAudioFadeDuration);
 
-        // 2. Play scream immediately
+        if (PlayerMove.Instance != null)
+        {
+            PlayerMove.Instance.FadeOutPlayerAudio(preJumpscareAudioFadeDuration);
+        }
+
+        MonsterLampAI.StopAllFlashes();
+
         if (jumpscareAudioSource != null && screamSFX != null)
         {
             jumpscareAudioSource.pitch = 1.0f;
@@ -123,20 +173,24 @@ public class EnemyJumpscare : MonoBehaviour
             yield break;
         }
 
-        // Hide weapons and flashlight
         if (PlayerMove.Instance != null)
         {
-            PlayerMove.Instance.SetWeaponAndLightActive(false);
+            PlayerMove.Instance.LowerWeaponAndLightForJumpscare(gunDropDuration, gunDropDistance);
         }
 
-        // Clear active smoke particles so they don't block the camera
+        if (CanvasManager.Instance != null)
+        {
+            CanvasManager.Instance.SetInteractPrompt(false);
+            CanvasManager.Instance.FadeOutHUD(hudFadeOutDuration);
+        }
+
         ParticleSystem mist = GetComponentInChildren<ParticleSystem>();
         if (mist != null)
         {
             mist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        // 3. CREATE JUMPSCARE LIGHT
+        // CREATE JUMPSCARE LIGHT
         GameObject fillLightObj = null;
         Light fillLight = null;
 
@@ -154,7 +208,7 @@ public class EnemyJumpscare : MonoBehaviour
             fillLight.shadows = LightShadows.None;
         }
 
-        // 4. SMART LINE-OF-SIGHT & OPEN SPACE CALCULATION
+        // LINE-OF-SIGHT & WALL AVOIDANCE
         float targetDistance;
         Vector3 chosenDir;
 
@@ -171,33 +225,21 @@ public class EnemyJumpscare : MonoBehaviour
             targetDistance = initialDistance;
         }
 
-        // Calculate natural standing height offset relative to the player
         float naturalStandingHeight = transform.position.y - player.position.y;
-
-        // Position enemy at wind-up spot at its exact standing floor height
         Vector3 startPos = player.position + (chosenDir * targetDistance);
         startPos.y = player.position.y + naturalStandingHeight;
 
         transform.position = startPos;
         transform.rotation = Quaternion.LookRotation(-chosenDir);
 
-        // Stop walk animation
+        // Cleanly start WindUp animation without self-transition stuttering
         if (anim != null)
         {
             anim.SetBool("isWalking", false);
-            anim.ResetTrigger(attackTrigger);
-
-            if (!string.IsNullOrEmpty(windUpTrigger))
-            {
-                anim.SetTrigger(windUpTrigger);
-                if (anim.HasState(0, Animator.StringToHash(windUpTrigger)))
-                {
-                    anim.Play(windUpTrigger, 0, 0f);
-                }
-            }
+            PlayAnimClean(windUpTrigger);
         }
 
-        // Smoothly turn the player body towards the clear direction
+        // Turn player body horizontally around in 0.15s
         CharacterController cc = player.GetComponent<CharacterController>();
         if (cc != null) cc.enabled = false;
 
@@ -240,70 +282,131 @@ public class EnemyJumpscare : MonoBehaviour
         float remainingWindUp = Mathf.Max(0.05f, windUpDuration - turnDuration);
         yield return new WaitForSeconds(remainingWindUp);
 
-        // PHASE 2: ZOOM-IN
-        if (anim != null)
+        // =========================================================
+        // BRANCH: LAMP UNIQUE FLASH JUMPSCARE VS NORMAL LUNGE
+        // =========================================================
+        if (useFlashJumpscare)
         {
-            anim.SetBool("isWalking", false);
-            anim.ResetTrigger(windUpTrigger);
+            float origLampIntensity = monsterLampLight != null ? monsterLampLight.intensity : 1f;
 
-            if (!string.IsNullOrEmpty(attackTrigger))
+            // 1. Lamp Light surges early
+            if (monsterLampLight != null)
             {
-                anim.SetTrigger(attackTrigger);
-                if (anim.HasState(0, Animator.StringToHash(attackTrigger)))
+                float lightElapsed = 0f;
+                while (lightElapsed < jumpscareLightIncreaseDuration)
                 {
-                    anim.Play(attackTrigger, 0, 0f);
+                    lightElapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(lightElapsed / Mathf.Max(0.01f, jumpscareLightIncreaseDuration));
+                    monsterLampLight.intensity = Mathf.Lerp(origLampIntensity, jumpscareLightPeakIntensity, t);
+                    yield return null;
                 }
+                monsterLampLight.intensity = jumpscareLightPeakIntensity;
             }
-        }
 
-        if (jumpscareAudioSource != null && attackSFX != null)
-        {
-            jumpscareAudioSource.pitch = 1.0f;
-            jumpscareAudioSource.PlayOneShot(attackSFX);
-        }
-
-        Vector3 zoomTargetPos = cam.position
-            + (cam.forward * zoomDistance)
-            + (cam.right * zoomXOffset)
-            + (Vector3.up * zoomYOffset);
-
-        Vector3 zoomStartPos = transform.position;
-        float elapsed = 0f;
-
-        while (elapsed < zoomDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / zoomDuration);
-            float curve = Mathf.Sin(t * Mathf.PI * 0.5f);
-            transform.position = Vector3.Lerp(zoomStartPos, zoomTargetPos, curve);
-            yield return null;
-        }
-
-        transform.position = zoomTargetPos;
-
-        // PHASE 3: HOLD ON FACE & SHAKE (+ FLICKER LIGHT)
-        if (flickerLight && fillLight != null)
-        {
-            if (lightFlickerSFX != null && jumpscareAudioSource != null)
+            // 2. Attack SFX + Camera Shake + UI Overlay Shake
+            if (jumpscareAudioSource != null && attackSFX != null)
             {
-                jumpscareAudioSource.PlayOneShot(lightFlickerSFX);
+                jumpscareAudioSource.pitch = 1.0f;
+                jumpscareAudioSource.PlayOneShot(attackSFX);
             }
-            flickerCoroutine = StartCoroutine(FlickerLightRoutine(fillLight, jumpscareLightIntensity));
-        }
 
-        if (shakeDelay > 0f)
+            if (PlayerMove.Instance != null)
+            {
+                PlayerMove.Instance.TriggerCameraShake(jumpscareShakeIntensity, jumpscareShakeDuration, constantShake);
+            }
+
+            StartJumpscareOverlayShake();
+
+            // 3. Fade in White UI + Jumpscare Overlay together
+            float inElapsed = 0f;
+            while (inElapsed < jumpscareFadeInDuration)
+            {
+                inElapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(inElapsed / Mathf.Max(0.01f, jumpscareFadeInDuration));
+
+                if (jumpscareWhiteUI != null) jumpscareWhiteUI.alpha = Mathf.Lerp(0f, 1f, t);
+                if (jumpscareOverlay != null) jumpscareOverlay.alpha = Mathf.Lerp(0f, 1f, t);
+
+                yield return null;
+            }
+
+            if (jumpscareWhiteUI != null) jumpscareWhiteUI.alpha = 1f;
+            if (jumpscareOverlay != null) jumpscareOverlay.alpha = 1f;
+
+            // 4. Peak hold
+            if (jumpscareFlashHoldDuration > 0f)
+            {
+                yield return new WaitForSeconds(jumpscareFlashHoldDuration);
+            }
+
+            // 5. FIX: START FADE-OUT IN PARALLEL WITH GAME OVER APPEARING!
+            StartCoroutine(JumpscareFlashFadeOutParallelRoutine(origLampIntensity));
+
+            if (flickerCoroutine != null) StopCoroutine(flickerCoroutine);
+            if (fillLightObj != null) Destroy(fillLightObj);
+
+            PlayerMove.isJumpscareActive = false;
+
+            // Game Over pops out immediately while the jumpscare white/overlay smoothly fade out on top!
+            FinishJumpscare();
+            yield break;
+        }
+        else
         {
-            yield return new WaitForSeconds(shakeDelay);
+            // --- STANDARD ZOOM-IN & ATTACK JUMPSCARE ---
+            if (anim != null)
+            {
+                anim.SetBool("isWalking", false);
+                PlayAnimClean(attackTrigger);
+            }
+
+            if (jumpscareAudioSource != null && attackSFX != null)
+            {
+                jumpscareAudioSource.pitch = 1.0f;
+                jumpscareAudioSource.PlayOneShot(attackSFX);
+            }
+
+            Vector3 zoomTargetPos = cam.position
+                + (cam.forward * zoomDistance)
+                + (cam.right * zoomXOffset)
+                + (Vector3.up * zoomYOffset);
+
+            Vector3 zoomStartPos = transform.position;
+            float elapsed = 0f;
+
+            while (elapsed < zoomDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / zoomDuration);
+                float curve = Mathf.Sin(t * Mathf.PI * 0.5f);
+                transform.position = Vector3.Lerp(zoomStartPos, zoomTargetPos, curve);
+                yield return null;
+            }
+
+            transform.position = zoomTargetPos;
+
+            if (flickerLight && fillLight != null)
+            {
+                if (lightFlickerSFX != null && jumpscareAudioSource != null)
+                {
+                    jumpscareAudioSource.PlayOneShot(lightFlickerSFX);
+                }
+                flickerCoroutine = StartCoroutine(FlickerLightRoutine(fillLight, jumpscareLightIntensity));
+            }
+
+            if (shakeDelay > 0f)
+            {
+                yield return new WaitForSeconds(shakeDelay);
+            }
+
+            if (PlayerMove.Instance != null)
+            {
+                PlayerMove.Instance.TriggerCameraShake(jumpscareShakeIntensity, jumpscareShakeDuration, constantShake);
+            }
+
+            yield return new WaitForSeconds(jumpscareShakeDuration);
         }
 
-        if (PlayerMove.Instance != null)
-        {
-            PlayerMove.Instance.TriggerCameraShake(jumpscareShakeIntensity, jumpscareShakeDuration, constantShake);
-        }
-
-        yield return new WaitForSeconds(jumpscareShakeDuration);
-
-        // CLEANUP
         if (flickerCoroutine != null) StopCoroutine(flickerCoroutine);
         if (fillLightObj != null) Destroy(fillLightObj);
 
@@ -312,10 +415,81 @@ public class EnemyJumpscare : MonoBehaviour
         FinishJumpscare();
     }
 
-    // Finds unobstructed line-of-sight direction for the jumpscare
+    // Runs in unscaled real-time in parallel with GameOverManager's Time.timeScale = 0!
+    private IEnumerator JumpscareFlashFadeOutParallelRoutine(float origLampIntensity)
+    {
+        float maxFadeOut = Mathf.Max(jumpscareLampFadeOutDuration, jumpscareWhiteFadeOutDuration, jumpscareOverlayFadeOutDuration);
+        float outElapsed = 0f;
+
+        while (outElapsed < maxFadeOut)
+        {
+            outElapsed += Time.unscaledDeltaTime;
+
+            if (monsterLampLight != null)
+            {
+                float tLamp = Mathf.Clamp01(outElapsed / Mathf.Max(0.01f, jumpscareLampFadeOutDuration));
+                monsterLampLight.intensity = Mathf.Lerp(jumpscareLightPeakIntensity, origLampIntensity, tLamp);
+            }
+
+            if (jumpscareWhiteUI != null)
+            {
+                float tWhite = Mathf.Clamp01(outElapsed / Mathf.Max(0.01f, jumpscareWhiteFadeOutDuration));
+                jumpscareWhiteUI.alpha = Mathf.Lerp(1f, 0f, tWhite);
+            }
+
+            if (jumpscareOverlay != null)
+            {
+                float tOverlay = Mathf.Clamp01(outElapsed / Mathf.Max(0.01f, jumpscareOverlayFadeOutDuration));
+                jumpscareOverlay.alpha = Mathf.Lerp(1f, 0f, tOverlay);
+            }
+
+            yield return null;
+        }
+
+        if (monsterLampLight != null) monsterLampLight.intensity = origLampIntensity;
+        if (jumpscareWhiteUI != null) jumpscareWhiteUI.alpha = 0f;
+        if (jumpscareOverlay != null) jumpscareOverlay.alpha = 0f;
+
+        StopJumpscareOverlayShake();
+    }
+
+    private void StartJumpscareOverlayShake()
+    {
+        if (jumpscareOverlayRect == null) return;
+        isShakingJumpscareOverlay = true;
+        if (jumpscareOverlayShakeCoroutine != null) StopCoroutine(jumpscareOverlayShakeCoroutine);
+        jumpscareOverlayShakeCoroutine = StartCoroutine(JumpscareOverlayShakeRoutine());
+    }
+
+    private void StopJumpscareOverlayShake()
+    {
+        isShakingJumpscareOverlay = false;
+        if (jumpscareOverlayShakeCoroutine != null)
+        {
+            StopCoroutine(jumpscareOverlayShakeCoroutine);
+            jumpscareOverlayShakeCoroutine = null;
+        }
+        if (jumpscareOverlayRect != null)
+        {
+            jumpscareOverlayRect.anchoredPosition = originalJumpscareOverlayPos;
+        }
+    }
+
+    private IEnumerator JumpscareOverlayShakeRoutine()
+    {
+        while (isShakingJumpscareOverlay && jumpscareOverlayRect != null)
+        {
+            Vector2 offset = Random.insideUnitCircle * jumpscareOverlayShakeIntensity;
+            jumpscareOverlayRect.anchoredPosition = originalJumpscareOverlayPos + offset;
+            yield return null;
+        }
+
+        if (jumpscareOverlayRect != null) jumpscareOverlayRect.anchoredPosition = originalJumpscareOverlayPos;
+        jumpscareOverlayShakeCoroutine = null;
+    }
+
     private Vector3 FindClearJumpscareDirection(Vector3 playerPos, Vector3 enemyPos, out float clearanceDistance)
     {
-        // Exclude Player and Enemy colliders from hitting our raycast
         int mask = obstacleMask & ~(LayerMask.GetMask("Player", "Enemy"));
 
         Vector3 originalDir = (enemyPos - playerPos);
@@ -323,12 +497,10 @@ public class EnemyJumpscare : MonoBehaviour
         if (originalDir.sqrMagnitude < 0.01f) originalDir = PlayerMove.PlayerTransform.forward;
         originalDir.Normalize();
 
-        Vector3 rayOrigin = playerPos + Vector3.up * 1.3f; // Camera / eye level
+        Vector3 rayOrigin = playerPos + Vector3.up * 1.3f;
 
-        // 1. Direct path check: Is there a wall between player and monster?
         if (Physics.Raycast(rayOrigin, originalDir, out RaycastHit hit, initialDistance + 0.3f, mask))
         {
-            // If there's enough space (>= minClearanceThreshold), keep this direction and clamp before the wall
             if (hit.distance >= minClearanceThreshold)
             {
                 clearanceDistance = Mathf.Min(initialDistance, hit.distance - 0.5f);
@@ -337,12 +509,10 @@ public class EnemyJumpscare : MonoBehaviour
         }
         else
         {
-            // Fully open direct path
             clearanceDistance = initialDistance;
             return originalDir;
         }
 
-        // 2. Direct path is blocked by a wall! Sweep 12 angles around player to find open corridor space
         Vector3 bestDir = originalDir;
         float maxClearance = 0f;
 
@@ -361,13 +531,11 @@ public class EnemyJumpscare : MonoBehaviour
             }
             else
             {
-                // Found a completely open hallway with zero obstacles
                 clearanceDistance = initialDistance;
                 return testDir;
             }
         }
 
-        // Clamp so the monster stays just inside the clearest hallway space
         clearanceDistance = Mathf.Clamp(maxClearance - 0.5f, zoomDistance + 0.5f, initialDistance);
         return bestDir;
     }

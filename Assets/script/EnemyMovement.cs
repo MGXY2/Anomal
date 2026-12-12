@@ -213,6 +213,43 @@ public class EnemyMovement : MonoBehaviour, IMonster
         }
     }
 
+    public void FadeOutAndStopAudio(float duration)
+    {
+        if (gameObject.activeInHierarchy)
+        {
+            StartCoroutine(FadeOutPhantomAudioRoutine(duration));
+        }
+    }
+
+    private IEnumerator FadeOutPhantomAudioRoutine(float duration)
+    {
+        float startHover = hoverAudioSource != null ? hoverAudioSource.volume : 0f;
+        float startVoice = voiceAudioSource != null ? voiceAudioSource.volume : 0f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
+
+            if (hoverAudioSource != null) hoverAudioSource.volume = Mathf.Lerp(startHover, 0f, t);
+            if (voiceAudioSource != null) voiceAudioSource.volume = Mathf.Lerp(startVoice, 0f, t);
+
+            yield return null;
+        }
+
+        MuteAudio();
+    }
+
+    public static void FadeOutAllPhantomsAudio(float duration)
+    {
+        EnemyMovement[] allPhantoms = FindObjectsByType<EnemyMovement>();
+        foreach (var p in allPhantoms)
+        {
+            if (p != null) p.FadeOutAndStopAudio(duration);
+        }
+    }
+
     public static void MuteAllPhantoms()
     {
         EnemyMovement[] allPhantoms = FindObjectsByType<EnemyMovement>();

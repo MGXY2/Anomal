@@ -65,12 +65,18 @@ public class PlayerMove : MonoBehaviour
     private Vector3 currentShakeOffset = Vector3.zero;
     private bool isConstantShake = false;
 
+    private float defaultFootstepVol = 1f;
+    private float defaultFlashVol = 1f;
+    private float defaultGunVol = 1f;
+        
+
     [Header("Flashlight Flicker")]
     [Tooltip("Sound played once when the flashlight begins flickering (e.g., electrical spark, hum, or bulb buzz).")]
     public AudioClip flashlightFlickerSFX;
     [Tooltip("AudioSource used to play the flicker sound (leave empty to auto-use footstepSource).")]
     public AudioSource flashlightAudioSource;
     private Coroutine flashlightFlickerCoroutine;
+    private Coroutine lowerWeaponCoroutine;
 
     private void Awake()
     {
@@ -122,6 +128,12 @@ public class PlayerMove : MonoBehaviour
             lightDefaultLocalRot = flashlightTransform.localRotation;
             targetLightRot = lightDefaultLocalRot;
         }
+
+        if (footstepSource != null) defaultFootstepVol = footstepSource.volume;
+        if (flashlightAudioSource != null) defaultFlashVol = flashlightAudioSource.volume;
+        Gun startGun = GetComponentInChildren<Gun>(true);
+        if (startGun != null && startGun.GetComponent<AudioSource>() != null)
+            defaultGunVol = startGun.GetComponent<AudioSource>().volume;
     }
 
     void Update()
@@ -343,10 +355,76 @@ public class PlayerMove : MonoBehaviour
         footstepSource.PlayOneShot(clip);
     }
 
+    // Smoothly drops the gun downward and dims the flashlight out during jumpscare
+    public void LowerWeaponAndLightForJumpscare(float duration = 0.18f, float dropDistance = 0.55f)
+    {
+        if (flashlightFlickerCoroutine != null)
+        {
+            StopCoroutine(flashlightFlickerCoroutine);
+            flashlightFlickerCoroutine = null;
+        }
+
+        // Cancel any active gun firing anim/flash immediately
+        Gun gun = GetComponentInChildren<Gun>(true);
+        if (gun != null) gun.ResetGun();
+
+        if (lowerWeaponCoroutine != null) StopCoroutine(lowerWeaponCoroutine);
+        lowerWeaponCoroutine = StartCoroutine(LowerWeaponRoutine(duration, dropDistance));
+    }
+
+    private IEnumerator LowerWeaponRoutine(float duration, float dropDistance)
+    {
+        Vector3 startGunPos = gunTransform != null ? gunTransform.localPosition : Vector3.zero;
+        Vector3 targetGunPos = gunDefaultLocalPos + new Vector3(0f, -dropDistance, 0f);
+
+        Light flashLight = null;
+        float startFlashIntensity = 0f;
+        if (flashlightTransform != null)
+        {
+            flashLight = flashlightTransform.GetComponentInChildren<Light>();
+            if (flashLight != null) startFlashIntensity = flashLight.intensity;
+        }
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float curve = t * t; // Accelerating drop downward
+
+            if (gunTransform != null)
+            {
+                gunTransform.localPosition = Vector3.Lerp(startGunPos, targetGunPos, curve);
+            }
+
+            if (flashLight != null)
+            {
+                flashLight.intensity = Mathf.Lerp(startFlashIntensity, 0f, t);
+            }
+
+            yield return null;
+        }
+
+        // Disable once out of sight, restoring flashlight intensity value so it works on respawn!
+        if (gunTransform != null) gunTransform.gameObject.SetActive(false);
+        if (flashLight != null) flashLight.intensity = startFlashIntensity;
+        if (flashlightTransform != null) flashlightTransform.gameObject.SetActive(false);
+
+        lowerWeaponCoroutine = null;
+    }
+
+    // Toggles both Gun and Flashlight on or off together (restores gun position!)
     public void SetWeaponAndLightActive(bool active)
     {
+        if (lowerWeaponCoroutine != null)
+        {
+            StopCoroutine(lowerWeaponCoroutine);
+            lowerWeaponCoroutine = null;
+        }
+
         if (gunTransform != null)
         {
+            if (active) gunTransform.localPosition = gunDefaultLocalPos; // Restore resting height!
             gunTransform.gameObject.SetActive(active);
         }
 
@@ -355,11 +433,17 @@ public class PlayerMove : MonoBehaviour
             flashlightTransform.gameObject.SetActive(active);
         }
 
-        // Reset gun state if being re-enabled
         if (active)
         {
+            if (footstepSource != null) footstepSource.volume = defaultFootstepVol;
+            if (flashlightAudioSource != null) flashlightAudioSource.volume = defaultFlashVol;
             Gun gun = GetComponentInChildren<Gun>(true);
-            if (gun != null) gun.ResetGun();
+            if (gun != null)
+            {
+                AudioSource gunSrc = gun.GetComponent<AudioSource>();
+                if (gunSrc != null) gunSrc.volume = defaultGunVol;
+                gun.ResetGun();
+            }
         }
     }
 
@@ -430,5 +514,33 @@ public class PlayerMove : MonoBehaviour
 
         targetLight.intensity = baseIntensity;
         flashlightFlickerCoroutine = null;
+    }
+
+    public void FadeOutPlayerAudio(float duration)
+    {
+        StartCoroutine(FadeOutPlayerAudioRoutine(duration));
+    }
+
+    private IEnumerator FadeOutPlayerAudioRoutine(float duration)
+    {
+        AudioSource gunSrc = null;
+        if (gunTransform != null) gunSrc = gunTransform.GetComponentInChildren<AudioSource>(true);
+
+        float startStep = footstepSource != null ? footstepSource.volume : 0f;
+        float startFlash = flashlightAudioSource != null ? flashlightAudioSource.volume : 0f;
+        float startGun = gunSrc != null ? gunSrc.volume : 0f;
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
+
+            if (footstepSource != null) footstepSource.volume = Mathf.Lerp(startStep, 0f, t);
+            if (flashlightAudioSource != null) flashlightAudioSource.volume = Mathf.Lerp(startFlash, 0f, t);
+            if (gunSrc != null) gunSrc.volume = Mathf.Lerp(startGun, 0f, t);
+
+            yield return null;
+        }
     }
 }

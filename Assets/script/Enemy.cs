@@ -9,7 +9,6 @@ public class Enemy : MonoBehaviour, IMonster
     [Header("Monster Identity & Death Lore")]
     public string monsterID = "Monster_Default";
     public string MonsterID => monsterID;
-    private MonsterLampAI monsterLampAI;
 
     [Header("Summon State")]
     [SerializeField] private bool _isSummoned = false;
@@ -57,14 +56,13 @@ public class Enemy : MonoBehaviour, IMonster
     public SpriteRenderer spriteRenderer;
     public GameObject gunHitEffect;
 
-    private NavMeshAgent agent;
+    protected NavMeshAgent agent;
     private Collider enemyCollider;
 
-    private void Awake()
+    protected virtual void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         enemyCollider = GetComponent<Collider>();
-        monsterLampAI = GetComponent<MonsterLampAI>();
 
         if (anim == null) anim = GetComponentInChildren<Animator>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -93,6 +91,11 @@ public class Enemy : MonoBehaviour, IMonster
     private void Start()
     {
         SetTagRecursively(gameObject, "Objects");
+
+        if (spriteRenderer != null && spriteRenderer.material.HasProperty("_FlashAmount"))
+        {
+            spriteRenderer.material.SetFloat("_FlashAmount", 0f);
+        }
     }
 
     private void Update()
@@ -100,10 +103,6 @@ public class Enemy : MonoBehaviour, IMonster
         // 1. FIX: If dead or jumpscaring, ensure the looping audio is completely STOPPED
         if (currentState == EnemyState.Dead || currentState == EnemyState.Jumpscaring)
         {
-            if (vocalAudioSource != null && vocalAudioSource.isPlaying)
-            {
-                vocalAudioSource.Stop();
-            }
             return;
         }
 
@@ -354,6 +353,8 @@ public class Enemy : MonoBehaviour, IMonster
 
         yield return new WaitForSeconds(transformDuration);
 
+        if (currentState != EnemyState.Transforming) yield break;
+
         currentState = EnemyState.Walking;
 
         if (agent != null)
@@ -362,9 +363,9 @@ public class Enemy : MonoBehaviour, IMonster
         if (anim != null)
             anim.SetBool("isWalking", true);
 
-        if (monsterLampAI != null)
+        if (this is MonsterLampAI lampAI)
         {
-            monsterLampAI.WakeUp();
+            lampAI.WakeUp();
         }
     }
 
@@ -372,6 +373,7 @@ public class Enemy : MonoBehaviour, IMonster
     {
         currentState = EnemyState.Dead;
 
+        // 1. Add to kill count / unlock exit immediately
         if (StageManager.Instance != null)
         {
             StageManager.Instance.UnregisterEnemy(gameObject);
@@ -387,8 +389,18 @@ public class Enemy : MonoBehaviour, IMonster
 
         if (EnemyManager.Instance != null) EnemyManager.Instance.RemoveEnemy(this);
 
-        if (enemyCollider != null) enemyCollider.enabled = false;
-        if (agent != null) agent.isStopped = true;
+        // 2. Make completely non-interactable (disable all colliders & stop movement)
+        SetTagRecursively(gameObject, "Objects");
+        foreach (var col in GetComponentsInChildren<Collider>())
+        {
+            col.enabled = false;
+        }
+
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+        }
 
         if (anim != null)
         {
@@ -416,9 +428,15 @@ public class Enemy : MonoBehaviour, IMonster
                 mat.SetColor("_Color", new Color(initialColor.r, initialColor.g, initialColor.b, alpha));
                 yield return null;
             }
+
+            mat.SetColor("_Color", new Color(initialColor.r, initialColor.g, initialColor.b, 0f));
         }
 
-        Destroy(gameObject);
+        // 3. Make fully invisible instead of destroying (keeps audio alive!)
+        foreach (var rend in GetComponentsInChildren<Renderer>())
+        {
+            rend.enabled = false;
+        }
     }
 
     // Completely stops and mutes both SFX and Vocal sources on this enemy
@@ -444,6 +462,44 @@ public class Enemy : MonoBehaviour, IMonster
         foreach (var enemy in allEnemies)
         {
             if (enemy != null) enemy.MuteAudio();
+        }
+    }
+
+    // Smoothly fades out SFX and Vocal audio instead of an abrupt cut
+    public void FadeOutAndStopAudio(float duration)
+    {
+        if (gameObject.activeInHierarchy)
+        {
+            StartCoroutine(FadeOutAudioRoutine(duration));
+        }
+    }
+
+    private IEnumerator FadeOutAudioRoutine(float duration)
+    {
+        float startSfx = sfxAudioSource != null ? sfxAudioSource.volume : 0f;
+        float startVocal = vocalAudioSource != null ? vocalAudioSource.volume : 0f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
+
+            if (sfxAudioSource != null) sfxAudioSource.volume = Mathf.Lerp(startSfx, 0f, t);
+            if (vocalAudioSource != null) vocalAudioSource.volume = Mathf.Lerp(startVocal, 0f, t);
+
+            yield return null;
+        }
+
+        MuteAudio();
+    }
+
+    public static void FadeOutAllEnemiesAudio(float duration)
+    {
+        Enemy[] allEnemies = FindObjectsByType<Enemy>();
+        foreach (var enemy in allEnemies)
+        {
+            if (enemy != null) enemy.FadeOutAndStopAudio(duration);
         }
     }
 }

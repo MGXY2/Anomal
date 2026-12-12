@@ -221,7 +221,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6cf93d724dc52945b40a69d5cbb4e7a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShootableEnemyTrigger
-  monsterID: Monster_Default
+  monsterID: Phantom_Doll
   _isSummoned: 0
   deathExplanations:
   - You were caught by the anomaly.
@@ -5557,7 +5557,7 @@ GameObject:
   - component: {fileID: 7893624798004748078}
   m_Layer: 0
   m_Name: Phantom Enemy
-  m_TagString: Enemy
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

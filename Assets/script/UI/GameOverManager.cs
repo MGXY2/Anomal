@@ -14,6 +14,9 @@ public class GameOverManager : MonoBehaviour
     public GameObject gameOverRootPanel;
     public Image blackFadeImage;
 
+    [Header("Monster Flash")]
+    public MonsterLampAI monsterLampAI;
+
     [Header("Shatter Overlays (3 Overlays)")]
     public RectTransform shatterOverlay1;
     public RectTransform shatterOverlay2;
@@ -93,6 +96,8 @@ public class GameOverManager : MonoBehaviour
     private bool isRetrying = false;
     private Dictionary<string, int> monsterDeathCounts = new Dictionary<string, int>();
 
+    
+
     private void Awake()
     {
         // 1. Keep the Canvas root alive across all scene transitions
@@ -126,6 +131,12 @@ public class GameOverManager : MonoBehaviour
     {
         if (IsGameOver) return;
         IsGameOver = true;
+
+        if (monsterLampAI != null)
+        {
+            monsterLampAI.StopFlash();
+        }
+        MonsterLampAI.StopAllFlashes();
 
         Enemy.MuteAllEnemies();
         EnemyMovement.MuteAllPhantoms();

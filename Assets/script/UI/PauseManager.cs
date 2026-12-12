@@ -83,7 +83,8 @@ public class PauseManager : MonoBehaviour
 
     void Update()
     {
-        // FIX 1: Immediately block opening pause menu during transitions or Game Over!
+        // FIX 1: Immediately block opening pause menu during jumpscare, transitions, or Game Over!
+        if (PlayerMove.isJumpscareActive) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
         if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver) return;
 
@@ -119,7 +120,8 @@ public class PauseManager : MonoBehaviour
     {
         if (IsPaused || isClosing) return;
 
-        // Double check against transitions and death
+        // Double check against jumpscare, transitions, and death
+        if (PlayerMove.isJumpscareActive) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
         if (GameOverManager.Instance != null && GameOverManager.Instance.IsGameOver) return;
 

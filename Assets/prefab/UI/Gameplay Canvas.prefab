@@ -658,4 +658,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d3de6c73c82d504583bd850ef137013, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UICameraLinker
-  planeDistance: 0.18
+  basePlaneDistance: 0.18

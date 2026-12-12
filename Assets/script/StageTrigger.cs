@@ -23,6 +23,7 @@ public class StageTrigger : MonoBehaviour
 
     void Update()
     {
+        if (PlayerMove.isJumpscareActive) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
         if (PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
 

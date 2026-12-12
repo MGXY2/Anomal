@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class CanvasManager : MonoBehaviour
@@ -7,19 +9,17 @@ public class CanvasManager : MonoBehaviour
     public static CanvasManager Instance => _instance;
 
     [Header("1. Anomaly Progression UI")]
-    [Tooltip("Text displaying how many stages/anomalies have been passed.")]
     [SerializeField] private TextMeshProUGUI stageCountText;
 
     [Header("2. Ammunition UI")]
-    [Tooltip("Text displaying current ammo.")]
     [SerializeField] private TextMeshProUGUI ammoText;
 
     [Header("3. Interaction Prompt UI")]
-    [Tooltip("The UI GameObject/Panel that appears when near a door.")]
     [SerializeField] private GameObject interactPromptPanel;
-
-    [Tooltip("The text inside the panel (e.g., 'Press E to proceed').")]
     [SerializeField] private TextMeshProUGUI interactPromptText;
+
+    private CanvasGroup hudCanvasGroup;
+    private Coroutine hudFadeCoroutine;
 
     private void Awake()
     {
@@ -31,14 +31,35 @@ public class CanvasManager : MonoBehaviour
 
         _instance = this;
         DontDestroyOnLoad(gameObject);
+
+        // Auto-attach CanvasGroup so the entire gameplay HUD can fade cleanly
+        hudCanvasGroup = GetComponent<CanvasGroup>();
+        if (hudCanvasGroup == null)
+        {
+            hudCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+        }
+    }
+
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        // Restore full HUD visibility when entering any new stage or retrying
+        ShowHUDInstant();
     }
 
     private void Start()
     {
-        // Hide prompt by default
         SetInteractPrompt(false);
 
-        // Sync streak from StageRandomizer on start
         if (StageRandomizer.Instance != null)
         {
             UpdateStageCount(StageRandomizer.Instance.CurrentStreak);
@@ -49,20 +70,53 @@ public class CanvasManager : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // 1. STAGES PASSED
-    // ==========================================
+    // Quickly fades out all gameplay HUD during jumpscare
+    public void FadeOutHUD(float duration = 0.18f)
+    {
+        if (hudFadeCoroutine != null) StopCoroutine(hudFadeCoroutine);
+        hudFadeCoroutine = StartCoroutine(FadeOutHUDRoutine(duration));
+    }
+
+    public void ShowHUDInstant()
+    {
+        if (hudFadeCoroutine != null)
+        {
+            StopCoroutine(hudFadeCoroutine);
+            hudFadeCoroutine = null;
+        }
+
+        if (hudCanvasGroup != null)
+        {
+            hudCanvasGroup.alpha = 1f;
+        }
+    }
+
+    private IEnumerator FadeOutHUDRoutine(float duration)
+    {
+        if (hudCanvasGroup == null) yield break;
+
+        float startAlpha = hudCanvasGroup.alpha;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            hudCanvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, elapsed / duration);
+            yield return null;
+        }
+
+        hudCanvasGroup.alpha = 0f;
+        hudFadeCoroutine = null;
+    }
+
     public void UpdateStageCount(int count)
     {
         if (stageCountText != null)
         {
-            stageCountText.text = "Loop: " + count;
+            stageCountText.text = "Stages Passed: " + count;
         }
     }
 
-    // ==========================================
-    // 2. AMMUNITION
-    // ==========================================
     public void updateAmmo(int ammoValue)
     {
         if (ammoText != null)
@@ -71,10 +125,7 @@ public class CanvasManager : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // 3. INTERACTION PROMPT
-    // ==========================================
-    public void SetInteractPrompt(bool show, string message = "Press [E] to proceed")
+    public void SetInteractPrompt(bool show, string message = "Press E to proceed")
     {
         if (interactPromptPanel != null)
         {
@@ -87,10 +138,7 @@ public class CanvasManager : MonoBehaviour
         }
     }
 
-    // =========================================================================
-    // BACKWARD COMPATIBILITY STUBS
-    // (These do nothing, but prevent compile errors in PlayerHealth & Inventory)
-    // =========================================================================
+    // Backward-compatibility stubs
     public void updateHealth(int healthValue) { }
     public void updateArmor(int armorValue) { }
     public void UpdateKeys(string keyColor) { }
