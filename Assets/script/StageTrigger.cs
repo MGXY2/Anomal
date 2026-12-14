@@ -3,11 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class StageTrigger : MonoBehaviour
 {
-    [Header("Exit Identity (Handled by StageManager)")]
-    [Tooltip("Set one door to Exit1 and the other to Exit2. StageManager handles the rest!")]
+    [Header("Exit Identity")]
     public ExitID exitID = ExitID.Exit2;
-
-    [Tooltip("Only used as a fallback if there is no StageManager in the scene.")]
     public bool fallbackIsCorrectDoor = true;
 
     [Header("Interaction Settings")]
@@ -18,10 +15,10 @@ public class StageTrigger : MonoBehaviour
     [Header("Audio")]
     public AudioClip enterSound;
 
-    private bool isAimingAtDoor = false;
-    private bool canInteract = false;
+    private bool isAimingAtDoor;
+    private bool canInteract;
 
-    void Update()
+    private void Update()
     {
         if (PlayerMove.isJumpscareActive) return;
         if (StageTransitionManager.Instance != null && StageTransitionManager.Instance.IsTransitioning) return;
@@ -30,51 +27,33 @@ public class StageTrigger : MonoBehaviour
         if (isAimingAtDoor)
         {
             Transform player = PlayerMove.PlayerTransform;
-            if (player != null)
+            if (player != null && Vector3.Distance(transform.position, player.position) <= maxInteractRange)
             {
-                float distToPlayer = Vector3.Distance(transform.position, player.position);
-
-                if (distToPlayer <= maxInteractRange)
+                if (!canInteract)
                 {
-                    if (!canInteract)
-                    {
-                        canInteract = true;
-                        if (CanvasManager.Instance != null)
-                        {
-                            CanvasManager.Instance.SetInteractPrompt(true, promptMessage);
-                        }
-                    }
-
-                    if (Input.GetKeyDown(interactKey))
-                    {
-                        if (CanvasManager.Instance != null)
-                        {
-                            CanvasManager.Instance.SetInteractPrompt(false);
-                        }
-
-                        // Automatically evaluate based on ExitID and StageType
-                        bool isSuccess = false;
-                        if (StageManager.Instance != null)
-                        {
-                            isSuccess = StageManager.Instance.EvaluateExit(exitID);
-                        }
-                        else
-                        {
-                            isSuccess = fallbackIsCorrectDoor;
-                        }
-
-                        if (StageTransitionManager.Instance != null)
-                        {
-                            StageTransitionManager.Instance.StartTransition(isSuccess, enterSound);
-                        }
-                        else if (StageRandomizer.Instance != null)
-                        {
-                            if (isSuccess) StageRandomizer.Instance.LoadRandomStage();
-                            else StageRandomizer.Instance.LoadWrongStagePenalty();
-                        }
-                    }
-                    return;
+                    canInteract = true;
+                    if (CanvasManager.Instance != null)
+                        CanvasManager.Instance.SetInteractPrompt(true, promptMessage);
                 }
+
+                if (Input.GetKeyDown(interactKey))
+                {
+                    if (CanvasManager.Instance != null)
+                        CanvasManager.Instance.SetInteractPrompt(false);
+
+                    bool isSuccess = StageManager.Instance != null
+                        ? StageManager.Instance.EvaluateExit(exitID)
+                        : fallbackIsCorrectDoor;
+
+                    if (StageTransitionManager.Instance != null)
+                        StageTransitionManager.Instance.StartTransition(isSuccess, enterSound);
+                    else if (StageRandomizer.Instance != null)
+                    {
+                        if (isSuccess) StageRandomizer.Instance.LoadRandomStage();
+                        else StageRandomizer.Instance.LoadWrongStagePenalty();
+                    }
+                }
+                return;
             }
         }
 
@@ -82,26 +61,20 @@ public class StageTrigger : MonoBehaviour
         {
             canInteract = false;
             if (CanvasManager.Instance != null)
-            {
                 CanvasManager.Instance.SetInteractPrompt(false);
-            }
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (other.GetComponent<Gun>() != null || other.GetComponentInParent<Gun>() != null)
-        {
             isAimingAtDoor = true;
-        }
     }
 
     private void OnTriggerExit(Collider other)
     {
         if (other.GetComponent<Gun>() != null || other.GetComponentInParent<Gun>() != null)
-        {
             isAimingAtDoor = false;
-        }
     }
 
     private void OnDrawGizmosSelected()

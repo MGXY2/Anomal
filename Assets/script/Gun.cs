@@ -8,14 +8,12 @@ public class Gun : MonoBehaviour
 {
     [Header("Gun Visuals & Animation")]
     public Animator gunAnim;
-    [Tooltip("The state name of your idle animation in the Animator Controller.")]
     public string idleAnimationState = "Gun_Idle";
 
     [Header("Firing Effects (Flash & Shake)")]
     public Light muzzleFlashLight;
     public float flashPeakIntensity = 7f;
     public float flashFadeDuration = 0.12f;
-
     public float cameraShakeIntensity = 1.2f;
     public float cameraShakeDuration = 0.22f;
 
@@ -30,7 +28,8 @@ public class Gun : MonoBehaviour
     public float nextTimeToFire;
     public float fireRate = 0.6f;
     public int maxAmmo = 50;
-    private int ammo;
+    [SerializeField] private int ammo;
+    public int CurrentAmmo => ammo;
 
     [Header("Gun Audio")]
     public AudioClip shootClip;
@@ -49,7 +48,6 @@ public class Gun : MonoBehaviour
 
     private void OnEnable()
     {
-        // Automatically resets gun animations and states whenever a new scene loads
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -64,30 +62,37 @@ public class Gun : MonoBehaviour
         ResetGun();
     }
 
-    void Start()
+    private void Start()
     {
         audioSource = GetComponent<AudioSource>();
-        ammo = maxAmmo;
+        ammo = Mathf.Clamp(maxAmmo, 0, maxAmmo);
 
         gunTrigger = GetComponent<BoxCollider>();
         gunTrigger.isTrigger = true;
         SetupAimCollider();
 
         if (gunAnim == null)
-        {
             gunAnim = GetComponentInChildren<Animator>();
-        }
 
         ResetGun();
 
-        if (CanvasManager.Instance != null)
+        if (StageRandomizer.Instance != null)
         {
-            CanvasManager.Instance.updateAmmo(ammo);
+            Debug.Log("[Gun] StageRandomizer ditemukan!");
+            StageRandomizer.Instance.RegisterStartingAmmo(ammo);
         }
+        else
+        {
+            Debug.LogError("[Gun] StageRandomizer.Instance NULL!");
+        }
+
+        if (CanvasManager.Instance != null)
+            CanvasManager.Instance.updateAmmo(ammo);
     }
 
     private void SetupAimCollider()
     {
+        if (gunTrigger == null) return;
         gunTrigger.size = new Vector3(beamThickness, beamThickness, range);
         gunTrigger.center = new Vector3(0, 0, range * 0.5f);
     }
@@ -98,7 +103,7 @@ public class Gun : MonoBehaviour
         if (gunTrigger != null) SetupAimCollider();
     }
 
-    void Update()
+    private void Update()
     {
         if (PlayerMove.isJumpscareActive) return;
         if (PauseManager.Instance != null && PauseManager.Instance.IsPaused) return;
@@ -107,10 +112,7 @@ public class Gun : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
-            if (Time.time > nextTimeToFire && ammo > 0)
-            {
-                Fire();
-            }
+            if (Time.time > nextTimeToFire && ammo > 0) Fire();
             else if (ammo <= 0 && emptyClip != null && audioSource != null)
             {
                 audioSource.pitch = 1f;
@@ -119,7 +121,7 @@ public class Gun : MonoBehaviour
         }
     }
 
-    void Fire()
+    private void Fire()
     {
         if (gunAnim != null) gunAnim.SetTrigger("Shoot");
 
@@ -136,12 +138,10 @@ public class Gun : MonoBehaviour
         }
 
         if (PlayerMove.Instance != null)
-        {
             PlayerMove.Instance.TriggerCameraShake(cameraShakeIntensity, cameraShakeDuration);
-        }
 
         Collider[] enemyColliders = Physics.OverlapSphere(transform.position, gunShotRadius, enemyLayerMask);
-        foreach (var enemyCollider in enemyColliders)
+        foreach (Collider enemyCollider in enemyColliders)
         {
             EnemyAwareness awareness = enemyCollider.GetComponentInParent<EnemyAwareness>();
             if (awareness != null) awareness.isAggro = true;
@@ -158,7 +158,8 @@ public class Gun : MonoBehaviour
                 if (enemy == null) continue;
 
                 Vector3 direction = enemy.transform.position - transform.position;
-                if (Physics.Raycast(transform.position, direction.normalized, out RaycastHit hit, range * 1.5f, raycastLayerMask))
+                if (Physics.Raycast(transform.position, direction.normalized, out RaycastHit hit,
+                    range * 1.5f, raycastLayerMask))
                 {
                     if (hit.transform == enemy.transform || hit.transform.IsChildOf(enemy.transform))
                     {
@@ -166,7 +167,7 @@ public class Gun : MonoBehaviour
                         if (awareness != null) awareness.isAggro = true;
 
                         float dist = Vector3.Distance(enemy.transform.position, transform.position);
-                        float damageToDeal = (dist > range * 0.5f) ? smallDamage : bigDamage;
+                        float damageToDeal = dist > range * 0.5f ? smallDamage : bigDamage;
                         enemy.TakeDamage(damageToDeal);
                     }
                 }
@@ -174,25 +175,26 @@ public class Gun : MonoBehaviour
         }
 
         nextTimeToFire = Time.time + fireRate;
-        ammo--;
+        ammo = Mathf.Max(0, ammo - 1);
+
+        if (StageRandomizer.Instance != null)
+            StageRandomizer.Instance.RegisterAmmoTaken(1);
 
         if (CanvasManager.Instance != null)
-        {
             CanvasManager.Instance.updateAmmo(ammo);
-        }
 
         if (ammo > 0 && reloadClip != null)
         {
             if (reloadAudioCoroutine != null) StopCoroutine(reloadAudioCoroutine);
             reloadAudioCoroutine = StartCoroutine(PlayReloadAudioRoutine());
         }
-        else
+        else if (reloadAudioCoroutine != null)
         {
-            if (reloadAudioCoroutine != null) StopCoroutine(reloadAudioCoroutine);
+            StopCoroutine(reloadAudioCoroutine);
+            reloadAudioCoroutine = null;
         }
     }
 
-    // --- COMPLETE STATE & ANIMATION RESET ---
     public void ResetGun()
     {
         ResetGunAnimation();
@@ -211,25 +213,13 @@ public class Gun : MonoBehaviour
     {
         if (gunAnim == null) return;
 
-        // Clear any queued shot triggers
         gunAnim.ResetTrigger("Shoot");
-
-        // Force-rewind to Idle state immediately
         int hash = Animator.StringToHash(idleAnimationState);
-        if (gunAnim.HasState(0, hash))
-        {
-            gunAnim.Play(hash, 0, 0f);
-        }
-        else if (gunAnim.HasState(0, Animator.StringToHash("Gun_Idle")))
-        {
-            gunAnim.Play("Gun_Idle", 0, 0f);
-        }
-        else if (gunAnim.HasState(0, Animator.StringToHash("Idle")))
-        {
-            gunAnim.Play("Idle", 0, 0f);
-        }
 
-        // Apply state immediately without waiting for next frame
+        if (gunAnim.HasState(0, hash)) gunAnim.Play(hash, 0, 0f);
+        else if (gunAnim.HasState(0, Animator.StringToHash("Gun_Idle"))) gunAnim.Play("Gun_Idle", 0, 0f);
+        else if (gunAnim.HasState(0, Animator.StringToHash("Idle"))) gunAnim.Play("Idle", 0, 0f);
+
         gunAnim.Update(0f);
     }
 
@@ -245,10 +235,7 @@ public class Gun : MonoBehaviour
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / flashFadeDuration);
-
-            float decay = Mathf.Pow(1f - t, 3f);
-            muzzleFlashLight.intensity = flashPeakIntensity * decay;
-
+            muzzleFlashLight.intensity = flashPeakIntensity * Mathf.Pow(1f - t, 3f);
             yield return null;
         }
 
@@ -281,41 +268,46 @@ public class Gun : MonoBehaviour
         }
     }
 
-    public void GiveAmmo(int amount, GameObject pickup)
+    /// <summary>Returns the actual ammo accepted by the gun after applying maxAmmo.</summary>
+    public int GiveAmmo(int amount, GameObject pickup)
     {
-        if (ammo < maxAmmo)
+        if (amount <= 0 || ammo >= maxAmmo) return 0;
+
+        bool wasEmpty = ammo <= 0;
+        int previousAmmo = ammo;
+        ammo = Mathf.Min(maxAmmo, ammo + amount);
+        int actualGiven = ammo - previousAmmo;
+
+        if (actualGiven <= 0) return 0;
+
+        if (pickup != null) Destroy(pickup);
+
+        if (StageRandomizer.Instance != null)
+            StageRandomizer.Instance.RegisterAmmoGiven(actualGiven);
+
+        if (CanvasManager.Instance != null)
+            CanvasManager.Instance.updateAmmo(ammo);
+
+        if (wasEmpty && reloadClip != null)
         {
-            // Check if gun was currently dry/empty
-            bool wasEmpty = (ammo <= 0);
-
-            ammo += amount;
-            if (ammo > maxAmmo) ammo = maxAmmo;
-
-            if (pickup != null) Destroy(pickup);
-
-            if (CanvasManager.Instance != null)
-            {
-                CanvasManager.Instance.updateAmmo(ammo);
-            }
-
-            // FIX: If the gun was dry (0 ammo), chamber a round right after picking up!
-            if (wasEmpty && reloadClip != null)
-            {
-                if (reloadAudioCoroutine != null) StopCoroutine(reloadAudioCoroutine);
-                reloadAudioCoroutine = StartCoroutine(PlayReloadAudioRoutine());
-            }
+            if (reloadAudioCoroutine != null) StopCoroutine(reloadAudioCoroutine);
+            reloadAudioCoroutine = StartCoroutine(PlayReloadAudioRoutine());
         }
+
+        return actualGiven;
     }
 
     private void OnTriggerEnter(Collider other)
     {
         Enemy enemy = other.GetComponentInParent<Enemy>();
-        if (enemy != null && EnemyManager.Instance != null) EnemyManager.Instance.AddEnemy(enemy);
+        if (enemy != null && EnemyManager.Instance != null)
+            EnemyManager.Instance.AddEnemy(enemy);
     }
 
     private void OnTriggerExit(Collider other)
     {
         Enemy enemy = other.GetComponentInParent<Enemy>();
-        if (enemy != null && EnemyManager.Instance != null) EnemyManager.Instance.RemoveEnemy(enemy);
+        if (enemy != null && EnemyManager.Instance != null)
+            EnemyManager.Instance.RemoveEnemy(enemy);
     }
 }

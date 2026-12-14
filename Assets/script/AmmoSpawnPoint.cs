@@ -3,7 +3,6 @@ using UnityEngine;
 public class AmmoSpawnPoint : MonoBehaviour
 {
     private GameObject spawnedAmmoInstance;
-
     public bool HasSpawned => spawnedAmmoInstance != null;
 
     public void Spawn(GameObject ammoPrefab)
@@ -12,7 +11,6 @@ public class AmmoSpawnPoint : MonoBehaviour
         spawnedAmmoInstance = Instantiate(ammoPrefab, transform.position, transform.rotation);
     }
 
-    // Draws an ammo box gizmo in the Scene view for easy placement
     private void OnDrawGizmos()
     {
         Gizmos.color = new Color(1f, 0.8f, 0f, 0.7f);
